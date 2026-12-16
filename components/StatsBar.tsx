@@ -1,0 +1,36 @@
+"use client";
+import { useEffect, useState } from "react";
+import { levelFor, loadProgress, type Progress } from "@/lib/progress.ts";
+
+export function useProgress() {
+  const [p, setP] = useState<Progress | null>(null);
+  useEffect(() => {
+    const read = () => setP(loadProgress());
+    read();
+    window.addEventListener("prep-coach-progress", read);
+    window.addEventListener("storage", read);
+    return () => {
+      window.removeEventListener("prep-coach-progress", read);
+      window.removeEventListener("storage", read);
+    };
+  }, []);
+  return p;
+}
+
+export function StatsBar() {
+  const p = useProgress();
+  if (!p) return <div className="stats" />;
+  const lv = levelFor(p.xp);
+  return (
+    <div className="stats" aria-label="Your progress">
+      <span className="chip streak" title="Days in a row with at least one part solved (one free miss a week)">
+        🔥 {p.streak} day{p.streak === 1 ? "" : "s"}
+      </span>
+      <span className="chip" title={`${lv.into} of ${lv.next} XP to the next level`}>
+        Level {lv.level}
+        <span className="bar"><span style={{ width: `${lv.into}%` }} /></span>
+      </span>
+      <span className="chip xp">{p.xp} XP</span>
+    </div>
+  );
+}

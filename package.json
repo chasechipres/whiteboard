@@ -1,0 +1,31 @@
+{
+  "name": "prep-coach",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interview practice pad with a hint coach that teaches instead of solving",
+  "scripts": {
+    "postinstall": "node scripts/copy-pyodide.mjs",
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test:problems": "node scripts/check-problems.mjs"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "next": "^16.5.2",
+    "pyodide": "^0.29.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
