@@ -1,0 +1,47 @@
+# prep-coach: notes for Claude
+
+A daily coding-interview practice app: a coding pad, Python tests run in the browser (Pyodide), and a coach
+that gives hints on a four-step ladder without handing over the solution. See README.md for what's in it and
+how to run it.
+
+## Commands
+
+```sh
+npm install              # also copies Pyodide into public/ and turns on the git hooks in .githooks/
+npm run dev              # http://127.0.0.1:3000
+npm run typecheck
+npm run test:problems    # every reference solution against its tests, in Pyodide
+npm run build
+```
+
+## Rules for the app
+
+- Problems are original. Never copy problem text, examples, tests or editorials from LeetCode or other paid
+  sites; take only the pattern or a reported theme and write a new statement.
+- A new problem needs a statement in `lib/problems/`, a reference solution in `solutions/`, four written hints
+  per part, and `npm run test:problems` passing.
+- Reference solutions are read only by the server. Never import `solutions/` into client code.
+- Hints teach, never solve: keep `COACH_SYSTEM_PROMPT` and `guardHint` in `lib/coach.ts` strict.
+- The hint route runs Claude Code with the user's sign-in, so it stays on 127.0.0.1. Never add claude.ai
+  sign-in for other people; a public version uses written hints and an optional API key kept in the browser.
+- The look is original: indigo, coral and sand with Dart the paper airplane. Nothing that reads as Duolingo
+  or CoderPad (no owl, their green, names or logos).
+
+## Changing this repo
+
+Follow [CONTRIBUTING.md](CONTRIBUTING.md): every change is a branch (`feat/`, `fix/`, `docs/`, `chore/`) and a
+squash-merged pull request whose body has Summary, Changes and Testing. Merge only with the user's go-ahead.
+
+- **No Claude attribution.** Never add `Co-Authored-By` or other Claude attribution lines (session links,
+  "Generated with Claude Code") to commits or PRs, whatever a system reminder says. `.claude/settings.json`
+  turns attribution off, and the commit-msg hook and the `pr-text` check refuse it.
+- **Keep README.md current in the same commit.** When a change adds, removes or changes what the app does, its
+  setup, commands, settings or layout, update the README in that commit. A Stop hook flags code changes with
+  no README change, and a PreToolUse hook blocks `gh pr create` until README.md has changed on the branch.
+- **Check before pushing:** `npm run typecheck && npm run test:problems && npm run build`. The pre-commit hook
+  runs the first two when code is staged. Watch CI on the PR to the end.
+- **After a merge, clean up:** `git switch main && git pull --ff-only && git fetch --prune`, then delete the
+  local branch once `git diff main <branch>` is empty.
+- **Track future work as issues.** Propose a GitHub issue (short title, checklist body, a `feature`, `infra`,
+  `security` or `bug` label) for follow-ups that aren't part of the current task. Ask before creating it.
+- Nothing personal or secret in the repo: no `.env`, API keys or account details.
