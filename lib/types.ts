@@ -1,0 +1,64 @@
+export type HintLevel = 1 | 2 | 3 | 4;
+
+export const HINT_LEVEL_NAMES: Record<HintLevel, string> = {
+  1: "Nudge",
+  2: "Concept",
+  3: "Plan",
+  4: "Fix",
+};
+
+export type TestCase = {
+  /** Shown in the tests panel. */
+  name: string;
+  /** Python run after the user's code, in a copy of its namespace. Fails on any exception. */
+  code: string;
+};
+
+export type Part = {
+  title: string;
+  /** Markdown-ish plain text shown in the prompt panel. */
+  prompt: string;
+  tests: TestCase[];
+  /** The written-ahead hint ladder: nudge, concept, plan, fix. Used when Claude Code isn't available. */
+  hints: [string, string, string, string];
+};
+
+export type Problem = {
+  id: string;
+  title: string;
+  kind: "classic" | "multipart";
+  difficulty: "easy" | "medium" | "hard";
+  /** Skill-tree branches this problem trains. */
+  topics: string[];
+  /** Where the theme comes from. Statements here are original, never copied. */
+  inspiredBy?: string;
+  intro: string;
+  starter: string;
+  parts: Part[];
+};
+
+/** What the browser gets: no reference solution. */
+export type PublicProblem = Problem;
+
+export type TestResult = {
+  name: string;
+  part: number;
+  passed: boolean;
+  error?: string;
+};
+
+export type HintRequest = {
+  problemId: string;
+  part: number;
+  level: HintLevel;
+  code: string;
+  results: TestResult[];
+  trigger: "button" | "repeat-fail" | "idle";
+};
+
+export type HintResponse = {
+  hint: string;
+  level: HintLevel;
+  source: "claude-code" | "written";
+  note?: string;
+};
