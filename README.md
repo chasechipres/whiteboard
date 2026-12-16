@@ -73,3 +73,10 @@ npm run build
 | `solutions/` | Reference solutions. These are read only by the server for hints and never sent to the browser |
 | `public/runner/` | The Pyodide worker and the Python test harness |
 | `lib/claudeCode.ts` | The `claude -p` wrapper |
+
+## Workflow
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). In short: a branch and a squash-merged pull request per change, no
+Claude attribution in commits or pull requests (the `commit-msg` hook and the `pr-text` check refuse it), and
+README.md updated in the same commit as any change to the app (the `pre-commit` hook checks). `npm install`
+turns the hooks on. CI runs the typecheck and `npm run test:problems` on every pull request.
