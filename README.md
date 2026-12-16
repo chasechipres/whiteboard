@@ -63,6 +63,14 @@ npm run test:problems   # runs every reference solution against its tests in Pyo
 npm run build
 ```
 
+## Contributing
+
+Changes go through a branch and a squash-merged pull request, with no Claude attribution in commits or PRs, and the README updated in the same commit. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and [CLAUDE.md](CLAUDE.md) has the same rules for Claude Code.
+
+- `npm install` turns on the git hooks in `.githooks/`: commit-msg refuses Claude attribution, and pre-commit refuses secrets and runs the typecheck and problem tests when code is staged.
+- GitHub Actions runs the same checks plus the build on every pull request, and `pr-text` checks the PR title and description for attribution.
+- `.claude/settings.json` turns Claude Code's attribution off and adds two hooks: one flags code changes with no README change, and one blocks `gh pr create` until README.md has changed on the branch.
+
 ## Layout
 
 | Path | What's there |
@@ -73,3 +81,5 @@ npm run build
 | `solutions/` | Reference solutions. These are read only by the server for hints and never sent to the browser |
 | `public/runner/` | The Pyodide worker and the Python test harness |
 | `lib/claudeCode.ts` | The `claude -p` wrapper |
+| `.githooks/`, `.github/workflows/` | Commit hooks and CI checks |
+| `.claude/` | Claude Code settings and hooks for this repo |

@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Interview practice pad with a hint coach that teaches instead of solving",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "postinstall": "node scripts/copy-pyodide.mjs",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Block secrets, and run the checks when code or docs change. Enabled by `npm install`
+# (the prepare script sets core.hooksPath to .githooks).
+if command -v gitleaks >/dev/null 2>&1; then
+  if gitleaks git --help >/dev/null 2>&1; then
+    gitleaks git --pre-commit --staged --redact --no-banner || { echo "gitleaks: possible secret staged, commit blocked"; exit 1; }
+  else
+    gitleaks protect --staged --redact --no-banner || { echo "gitleaks: possible secret staged, commit blocked"; exit 1; }
+  fi
+fi
+# Fallback: refuse any staged .env file or an Anthropic API key.
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+  echo "refusing to commit .env file"; exit 1
+fi
+if git diff --cached -U0 -- . ':!package-lock.json' | grep -E '^\+.*sk-ant-[A-Za-z0-9_-]{20,}' >/dev/null; then
+  echo "staged change looks like it contains an Anthropic API key; commit blocked"; exit 1
+fi
+# Code or problems changed: typecheck and run every reference solution against its tests.
+if git diff --cached --name-only | grep -E '^(app/|components/|lib/|solutions/|public/runner/|scripts/|package\.json$|tsconfig\.json$|next\.config\.ts$)' >/dev/null; then
+  out=$(npm run -s typecheck 2>&1 && npm run -s test:problems 2>&1) || { echo "$out" | tail -n 30; echo "checks failed; commit blocked"; exit 1; }
+  # Remind (don't block) when code changed without a README change.
+  if ! git diff --cached --name-only | grep -qx 'README.md'; then
+    echo "note: code changed but README.md didn't. Update it in this commit if what the app does, its setup or its commands changed."
+  fi
+fi
