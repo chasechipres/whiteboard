@@ -1,0 +1,103 @@
+"use client";
+// Progress lives in this browser's localStorage. No account needed yet.
+
+export type ProblemProgress = {
+  partsDone: number;
+  /** Highest hint level used per part (0 = none). */
+  hintLevels: number[];
+  xpEarned: number;
+  solvedAt?: string;
+  code?: string;
+};
+
+export type TopicStat = { attempts: number; hints: number; solved: number };
+
+export type Progress = {
+  xp: number;
+  streak: number;
+  lastDay?: string;
+  /** ISO week (yyyy-Www) whose free streak freeze was used. */
+  freezeWeek?: string;
+  days: Record<string, number>;
+  problems: Record<string, ProblemProgress>;
+  topics: Record<string, TopicStat>;
+};
+
+const KEY = "prep-coach-progress-v1";
+
+const empty = (): Progress => ({ xp: 0, streak: 0, days: {}, problems: {}, topics: {} });
+
+export function loadProgress(): Progress {
+  if (typeof window === "undefined") return empty();
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    return raw ? { ...empty(), ...JSON.parse(raw) } : empty();
+  } catch {
+    return empty();
+  }
+}
+
+export function saveProgress(p: Progress) {
+  window.localStorage.setItem(KEY, JSON.stringify(p));
+  window.dispatchEvent(new Event("prep-coach-progress"));
+}
+
+export function today(d = new Date()) {
+  return d.toLocaleDateString("en-CA"); // yyyy-mm-dd in local time
+}
+
+function isoWeek(d: Date) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((t.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${t.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+
+function daysBetween(a: string, b: string) {
+  return Math.round((new Date(b).getTime() - new Date(a).getTime()) / 86400000);
+}
+
+/** Streak with one free freeze per week: missing a single day keeps it alive once a week. */
+export function touchStreak(p: Progress, now = new Date()) {
+  const t = today(now);
+  if (p.lastDay === t) return;
+  const gap = p.lastDay ? daysBetween(p.lastDay, t) : Infinity;
+  const week = isoWeek(now);
+  if (gap === 1) p.streak += 1;
+  else if (gap === 2 && p.freezeWeek !== week) {
+    p.streak += 1;
+    p.freezeWeek = week;
+  } else p.streak = 1;
+  p.lastDay = t;
+}
+
+export const PART_XP = 20;
+export const HINT_COST = 4;
+export const CLEAN_BONUS = 10;
+
+export function partXp(hintLevel: number) {
+  return Math.max(4, PART_XP - HINT_COST * hintLevel);
+}
+
+export function levelFor(xp: number) {
+  const level = Math.floor(xp / 100) + 1;
+  return { level, into: xp % 100, next: 100 };
+}
+
+export function problemProgress(p: Progress, id: string, parts: number): ProblemProgress {
+  const existing = p.problems[id];
+  if (existing) {
+    while (existing.hintLevels.length < parts) existing.hintLevels.push(0);
+    return existing;
+  }
+  return { partsDone: 0, hintLevels: Array(parts).fill(0), xpEarned: 0 };
+}
+
+/** Topics sorted weakest first: low solve rate and many hints per attempt. */
+export function weakTopics(p: Progress) {
+  return Object.entries(p.topics)
+    .map(([topic, s]) => ({ topic, score: (s.solved + 1) / (s.attempts + 1) - 0.1 * (s.hints / Math.max(1, s.attempts)) }))
+    .sort((a, b) => a.score - b.score);
+}
