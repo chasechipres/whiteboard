@@ -20,7 +20,8 @@ async function openWithCode(page: Page, id: string, code: string) {
 test("home lists the problems and says it's a demo", async ({ page }) => {
   await page.goto("");
   await expect(page.getByRole("note")).toContainText("Demo");
-  await expect(page.locator(".card.problem")).toHaveCount(7);
+  await expect(page.locator(".card.problem:not(.replay-card)")).toHaveCount(7);
+  await expect(page.locator(".replay-card")).toHaveCount(3);
 });
 
 test("a reference solution passes in the browser", async ({ page }) => {
