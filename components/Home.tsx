@@ -14,7 +14,9 @@ type Item = {
   inspiredBy?: string;
 };
 
-export function Home({ problems }: { problems: Item[] }) {
+type ReplayItem = { id: string; title: string; blurb: string; kind: "scripted" | "recorded" };
+
+export function Home({ problems, replays }: { problems: Item[]; replays: ReplayItem[] }) {
   const p = useProgress();
   const doneToday = p?.days[today()] ?? 0;
   const weak = p ? weakTopics(p).slice(0, 3).map((w) => w.topic) : [];
@@ -57,6 +59,25 @@ export function Home({ problems }: { problems: Item[] }) {
           Start: {next.title}
         </Link>
       </section>
+
+      {replays.length > 0 && (
+        <section>
+          <h2>Watch the coach</h2>
+          <p className="muted small">Short replays: an attempt is typed, the real tests run in your browser, and the coach steps in.</p>
+          <div className="grid">
+            {replays.map((r) => (
+              <Link key={r.id} href={`/practice/${r.id}?replay=1`} className="card problem replay-card">
+                <div className="row">
+                  <strong>{r.title}</strong>
+                  <span className="pill replay">{r.kind === "recorded" ? "recorded" : "replay"}</span>
+                </div>
+                <div className="muted small">{r.blurb}</div>
+                <div className="tiny watch">▶ Watch</div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section>
         <h2>Skill tree</h2>

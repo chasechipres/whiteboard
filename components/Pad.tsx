@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mascot } from "./Mascot.tsx";
 import { PyRunner, type RunTest } from "@/lib/runner.ts";
 import { DEMO } from "@/lib/site.ts";
+import { getReplay } from "@/lib/replays/index.ts";
+import { typingFrames } from "@/lib/replays/typing.ts";
+import type { Replay, ReplayStep } from "@/lib/replays/types.ts";
 import {
   CLEAN_BONUS,
   HINT_COST,
@@ -31,11 +34,15 @@ type CoachMsg = {
   source: HintResponse["source"];
   auto: boolean;
   note?: string;
+  /** Shown by a replay, and cleared when it ends. */
+  replay?: boolean;
 };
 
 type CoachStatus = { source: "claude-code" | "written"; detail: string };
 
 const IDLE_MS = 90_000;
+const TYPE_MS = 28;
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const INTERVIEW_MINUTES = 45;
 
 export function Pad({ problem }: { problem: Problem }) {
@@ -58,12 +65,21 @@ export function Pad({ problem }: { problem: Problem }) {
   const [interview, setInterview] = useState(false);
   const [deadline, setDeadline] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [replay, setReplay] = useState<Replay | null>(null);
+  const [replayDone, setReplayDone] = useState(false);
+  const [recording, setRecording] = useState(false);
 
   const lastEdit = useRef(Date.now());
   const lastFailing = useRef<string | null>(null);
   const autoUsed = useRef<Set<string>>(new Set());
   const codeRef = useRef(code);
   codeRef.current = code;
+  // A replay drives the editor and the tests; while it plays, nothing is saved and no XP is earned.
+  const replaying = useRef(false);
+  const replayToken = useRef(0);
+  // Recording (local only, ?record in the URL): code snapshots, runs and hints, saved as a replay file.
+  const recorder = useRef<{ last: number; code: string; steps: ReplayStep[] } | null>(null);
+  const replayFor = useMemo(() => getReplay(problem.id), [problem]);
 
   // Load saved progress and code for this problem.
   useEffect(() => {
@@ -77,6 +93,7 @@ export function Pad({ problem }: { problem: Problem }) {
 
   // Save code as you type (debounced).
   useEffect(() => {
+    if (replaying.current) return;
     const t = setTimeout(() => {
       const p = loadProgress();
       const pp = problemProgress(p, problem.id, problem.parts.length);
@@ -86,6 +103,26 @@ export function Pad({ problem }: { problem: Problem }) {
     }, 800);
     return () => clearTimeout(t);
   }, [code, problem]);
+
+  const record = useCallback((step: ReplayStep) => {
+    const r = recorder.current;
+    if (!r || replaying.current) return;
+    const now = Date.now();
+    r.steps.push({ ...step, wait: Math.min(3000, Math.max(400, now - r.last)) });
+    r.last = now;
+    if (step.type === "code") r.code = step.code;
+  }, []);
+
+  const recordCode = useCallback(() => {
+    if (recorder.current && codeRef.current !== recorder.current.code) record({ wait: 0, type: "code", code: codeRef.current });
+  }, [record]);
+
+  // While recording, keep a snapshot of the code each time typing pauses.
+  useEffect(() => {
+    if (!recording) return;
+    const t = setTimeout(recordCode, 700);
+    return () => clearTimeout(t);
+  }, [code, recording, recordCode]);
 
   useEffect(() => {
     const r = new PyRunner();
@@ -136,14 +173,15 @@ export function Pad({ problem }: { problem: Problem }) {
         }
       }
       setCoach((c) => [...c, { part: unlocked, level, text: res.hint, source: res.source, auto: trigger !== "button", note: res.note }]);
+      record({ wait: 0, type: "hint", level, text: res.hint, source: res.source, auto: trigger !== "button" });
       setAsking(false);
     },
-    [problem, unlocked],
+    [problem, unlocked, record],
   );
 
   const autoNudge = useCallback(
     (trigger: "repeat-fail" | "idle", latest: TestResult[]) => {
-      if (interview || hintLevels[unlocked] > 0) return;
+      if (interview || replaying.current || hintLevels[unlocked] > 0) return;
       const key = `${unlocked}:${trigger}`;
       if (autoUsed.current.has(key)) return;
       autoUsed.current.add(key);
@@ -192,6 +230,9 @@ export function Pad({ problem }: { problem: Problem }) {
 
   const run = useCallback(async () => {
     if (!runner.current || running) return;
+    const inReplay = replaying.current;
+    recordCode();
+    record({ wait: 0, type: "run" });
     setRunning(true);
     setResults([]);
     setCompileError(null);
@@ -222,6 +263,11 @@ export function Pad({ problem }: { problem: Problem }) {
 
     if (currentPassed && !earlierBroken) {
       lastFailing.current = null;
+      if (inReplay) {
+        setToast("All tests pass. Exit the replay to try it yourself.");
+        setTimeout(() => setToast(null), 4000);
+        return;
+      }
       const gained = recordPass(unlocked);
       const last = unlocked === problem.parts.length - 1;
       if (gained) {
@@ -237,10 +283,100 @@ export function Pad({ problem }: { problem: Problem }) {
     const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (timedOut ? "timeout" : null);
     if (firstFail && firstFail === lastFailing.current) autoNudge("repeat-fail", collected);
     lastFailing.current = firstFail;
-  }, [running, tests, unlocked, problem, recordPass, autoNudge]);
+  }, [running, tests, unlocked, problem, recordPass, autoNudge, record, recordCode]);
+
+  const runRef = useRef(run);
+  runRef.current = run;
+
+  const playReplay = useCallback(
+    async (r: Replay) => {
+      const token = ++replayToken.current;
+      const alive = () => replayToken.current === token;
+      replaying.current = true;
+      setReplay(r);
+      setReplayDone(false);
+      setCoach((c) => c.filter((m) => !m.replay));
+      setResults([]);
+      setCompileError(null);
+      setRunNote(null);
+      let current = problem.starter;
+      codeRef.current = current;
+      setCode(current);
+      for (const step of r.steps) {
+        await sleep(step.wait);
+        if (!alive()) return;
+        if (step.type === "code") {
+          for (const frame of typingFrames(current, step.code)) {
+            codeRef.current = frame;
+            setCode(frame);
+            await sleep(TYPE_MS);
+            if (!alive()) return;
+          }
+          current = step.code;
+        } else if (step.type === "run") {
+          await sleep(50); // let the last frame render before the run reads it
+          await runRef.current();
+        } else {
+          setCoach((c) => [...c, { part: 0, level: step.level, text: step.text, source: step.source, auto: step.auto, replay: true }]);
+        }
+        if (!alive()) return;
+      }
+      setReplayDone(true);
+    },
+    [problem],
+  );
+
+  const exitReplay = useCallback(() => {
+    replayToken.current++;
+    replaying.current = false;
+    setReplay(null);
+    setReplayDone(false);
+    setCoach((c) => c.filter((m) => !m.replay));
+    setResults([]);
+    setCompileError(null);
+    setRunNote(null);
+    setStdout("");
+    const saved = problemProgress(loadProgress(), problem.id, problem.parts.length).code;
+    setCode(saved ?? problem.starter);
+  }, [problem]);
+
+  // ?replay in the URL starts the replay (the home page links here); ?record starts recording (not in the demo).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("replay") && replayFor) void playReplay(replayFor);
+    if (params.has("record") && !DEMO) {
+      recorder.current = { last: Date.now(), code: codeRef.current, steps: [] };
+      setRecording(true);
+    }
+    return () => {
+      replayToken.current++;
+    };
+  }, [replayFor, playReplay]);
+
+  const saveRecording = () => {
+    const r = recorder.current;
+    if (!r) return;
+    recordCode();
+    const file: Replay = {
+      problemId: problem.id,
+      kind: "recorded",
+      blurb: "A real practice session, with live hints from Claude Code.",
+      recordedAt: new Date().toISOString(),
+      steps: r.steps,
+    };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" }));
+    a.download = `${problem.id}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  // The next button hint goes one step past anything already shown, including a free nudge the coach offered.
+  const shownLevel = Math.max(0, ...coach.filter((m) => m.part === unlocked && !m.replay).map((m) => m.level));
+  const level = Math.max(hintLevels[unlocked] ?? 0, shownLevel);
 
   const askForHint = () => {
-    const next = Math.min(4, (hintLevels[unlocked] ?? 0) + 1) as HintLevel;
+    const next = Math.min(4, level + 1) as HintLevel;
     const p = loadProgress();
     const pp = problemProgress(p, problem.id, problem.parts.length);
     pp.hintLevels[unlocked] = Math.max(pp.hintLevels[unlocked] ?? 0, next);
@@ -271,7 +407,6 @@ export function Pad({ problem }: { problem: Problem }) {
   const left = deadline ? Math.max(0, deadline - now) : 0;
   const mm = String(Math.floor(left / 60000)).padStart(2, "0");
   const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
-  const level = hintLevels[unlocked] ?? 0;
   const solved = partsDone >= problem.parts.length;
   const passCount = results.filter((r) => r.passed).length;
 
@@ -280,9 +415,26 @@ export function Pad({ problem }: { problem: Problem }) {
       <section className="prompt-pane">
         <div className="pane-head">
           <Link href="/" className="muted small">← All problems</Link>
-          <button className={`btn small ${interview ? "coral" : ""}`} onClick={toggleInterview} title="Hides the coach and starts a 45 minute timer">
-            {interview ? `Interview mode ${mm}:${ss}` : "Interview mode"}
-          </button>
+          <div className="head-actions">
+            {recording && (
+              <button className="btn small coral" onClick={saveRecording} title="Downloads this session as a replay file">
+                ● Save recording
+              </button>
+            )}
+            {replayFor && !replay && !interview && (
+              <button className="btn small" onClick={() => void playReplay(replayFor)} title="Watch a short session with the coach">
+                ▶ Watch a replay
+              </button>
+            )}
+            <button
+              className={`btn small ${interview ? "coral" : ""}`}
+              onClick={toggleInterview}
+              disabled={!!replay}
+              title="Hides the coach and starts a 45 minute timer"
+            >
+              {interview ? `Interview mode ${mm}:${ss}` : "Interview mode"}
+            </button>
+          </div>
         </div>
         <h1>{problem.title}</h1>
         <p className="muted small">
@@ -316,13 +468,20 @@ export function Pad({ problem }: { problem: Problem }) {
                 <div className="muted tiny">{status ? status.detail : "Checking…"}</div>
               </div>
             </div>
-            {coach.filter((m) => m.part === unlocked || solved).length === 0 && (
+            {replay && (
+              <p className="tiny replay-note">
+                {replay.kind === "recorded"
+                  ? "Replaying a recorded session. These are the hints the coach gave live."
+                  : "Replaying a scripted session. The hints are this problem's written ladder, the same ones the demo gives you."}
+              </p>
+            )}
+            {!replay && coach.filter((m) => m.part === unlocked || solved).length === 0 && (
               <p className="muted small">
                 I'll stay quiet while you work. Ask for a hint any time, or I'll offer a nudge if the same test fails twice or you pause for a while.
               </p>
             )}
             {coach
-              .filter((m) => m.part === unlocked || solved)
+              .filter((m) => (replay ? m.replay : !m.replay && (m.part === unlocked || solved)))
               .map((m, i) => (
                 <div key={i} className="bubble">
                   <div className="tiny muted">
@@ -334,7 +493,7 @@ export function Pad({ problem }: { problem: Problem }) {
                   {m.note && <div className="tiny muted">{m.note}</div>}
                 </div>
               ))}
-            {!solved && (
+            {!solved && !replay && (
               <button className="btn" onClick={askForHint} disabled={asking || level >= 4}>
                 {asking
                   ? "Thinking…"
@@ -352,10 +511,20 @@ export function Pad({ problem }: { problem: Problem }) {
           <span className="lang">Python 3</span>
           <span className="muted tiny">{pyReady ? "Python ready" : "Loading Python…"}</span>
           <span className="spacer" />
-          <button className="btn small ghost" onClick={resetCode}>Reset</button>
-          <button id="run-btn" className="btn primary" onClick={run} disabled={running}>
-            {running ? "Running…" : "Run tests"} <span className="tiny">⌘↵</span>
-          </button>
+          {replay ? (
+            <>
+              <span className="replay-pill">{replayDone ? "Replay finished" : "▶ Replay"}</span>
+              <button className="btn small ghost" onClick={() => void playReplay(replay)}>Restart</button>
+              <button className="btn small" onClick={exitReplay}>Exit replay</button>
+            </>
+          ) : (
+            <>
+              <button className="btn small ghost" onClick={resetCode}>Reset</button>
+              <button id="run-btn" className="btn primary" onClick={run} disabled={running}>
+                {running ? "Running…" : "Run tests"} <span className="tiny">⌘↵</span>
+              </button>
+            </>
+          )}
         </div>
         <div className="editor">
           <Editor
@@ -377,6 +546,7 @@ export function Pad({ problem }: { problem: Problem }) {
               parameterHints: { enabled: false },
               tabSize: 4,
               scrollBeyondLastLine: false,
+              readOnly: !!replay,
               automaticLayout: true,
             }}
           />
