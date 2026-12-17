@@ -14,7 +14,8 @@
     "start": "next start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test:problems": "node scripts/check-problems.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --project=chromium",
+    "screenshots": "playwright test --project=screenshots && node scripts/make-gif.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
