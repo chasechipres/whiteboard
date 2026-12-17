@@ -1,5 +1,5 @@
 {
-  "name": "prep-coach",
+  "name": "whiteboard",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,9 +9,14 @@
     "postinstall": "node scripts/copy-pyodide.mjs",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
+    "build:demo": "STATIC_EXPORT=1 next build",
+    "demo": "node scripts/serve-demo.mjs",
     "start": "next start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test:problems": "node scripts/check-problems.mjs"
+    "test": "npm run test:unit && npm run test:problems",
+    "test:unit": "node --test \"tests/**/*.test.ts\"",
+    "test:problems": "node scripts/check-problems.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -21,6 +26,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^22.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

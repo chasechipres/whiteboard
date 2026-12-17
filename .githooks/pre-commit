@@ -15,9 +15,9 @@ fi
 if git diff --cached -U0 -- . ':!package-lock.json' | grep -E '^\+.*sk-ant-[A-Za-z0-9_-]{20,}' >/dev/null; then
   echo "staged change looks like it contains an Anthropic API key; commit blocked"; exit 1
 fi
-# Code or problems changed: typecheck and run every reference solution against its tests.
-if git diff --cached --name-only | grep -E '^(app/|components/|lib/|solutions/|public/runner/|scripts/|package\.json$|tsconfig\.json$|next\.config\.ts$)' >/dev/null; then
-  out=$(npm run -s typecheck 2>&1 && npm run -s test:problems 2>&1) || { echo "$out" | tail -n 30; echo "checks failed; commit blocked"; exit 1; }
+# Code or problems changed: typecheck, unit tests, and every reference solution against its tests.
+if git diff --cached --name-only | grep -E '^(app/|components/|lib/|solutions/|public/runner/|scripts/|tests/|package\.json$|tsconfig\.json$|next\.config\.ts$)' >/dev/null; then
+  out=$(npm run -s typecheck 2>&1 && npm run -s test:unit 2>&1 && npm run -s test:problems 2>&1) || { echo "$out" | tail -n 30; echo "checks failed; commit blocked"; exit 1; }
   # Remind (don't block) when code changed without a README change.
   if ! git diff --cached --name-only | grep -qx 'README.md'; then
     echo "note: code changed but README.md didn't. Update it in this commit if what the app does, its setup or its commands changed."

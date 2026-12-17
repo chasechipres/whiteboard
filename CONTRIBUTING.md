@@ -18,7 +18,7 @@ Node 20 or newer, then `npm install`. That copies Pyodide into `public/pyodide` 
    both.
 3. **Update README.md in the same commit** when the change affects what the app does, its setup, commands,
    settings or file layout.
-4. Run the checks: `npm run typecheck && npm run test:problems && npm run build`. The pre-commit hook runs the
+4. Run the checks: `npm run typecheck && npm test && npm run build`. The pre-commit hook runs the
    first two when code is staged, and refuses a staged `.env` file or API key.
 
 ## Open the pull request
@@ -35,5 +35,5 @@ Check a branch yourself with `sh .githooks/check-commits origin/main HEAD`.
 
 ## Merging
 
-A PR is merged when the `checks` job (typecheck, problem tests, build) and `pr-text` pass. It's merged with
+A PR is merged when the `checks` job (typecheck, unit tests, problem tests, build) and `pr-text` pass. It's merged with
 **squash**, so the PR title becomes the commit on `main`, and the branch is deleted afterward.

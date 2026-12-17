@@ -1,0 +1,41 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+import { getProblem } from "../lib/problems/index.ts";
+
+/** Opens a problem with this code already in the editor, the way saved progress restores it. */
+async function openWithCode(page: Page, id: string, code: string) {
+  const parts = getProblem(id)!.parts.length;
+  await page.addInitScript(
+    ([id, code, parts]) => {
+      const progress = { xp: 0, streak: 0, days: {}, topics: {}, problems: { [id]: { partsDone: 0, hintLevels: Array(parts).fill(0), xpEarned: 0, code } } };
+      window.localStorage.setItem("prep-coach-progress-v1", JSON.stringify(progress));
+    },
+    [id, code, parts] as const,
+  );
+  await page.goto(`practice/${id}/`);
+  await expect(page.getByText("Python ready")).toBeVisible({ timeout: 60_000 });
+}
+
+test("home lists the problems and says it's a demo", async ({ page }) => {
+  await page.goto("");
+  await expect(page.getByRole("note")).toContainText("Demo");
+  await expect(page.locator(".card.problem")).toHaveCount(7);
+});
+
+test("a reference solution passes in the browser", async ({ page }) => {
+  const solution = readFileSync(join(import.meta.dirname, "..", "solutions", "merge-windows.py"), "utf8");
+  await openWithCode(page, "merge-windows", solution);
+  await page.getByRole("button", { name: /Run tests/ }).click();
+  await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible();
+  await expect(page.locator(".toast")).toContainText("Solved!");
+});
+
+test("the hint button climbs the written ladder", async ({ page }) => {
+  const problem = getProblem("merge-windows")!;
+  await openWithCode(page, problem.id, problem.starter);
+  await page.getByRole("button", { name: /Hint: Nudge/ }).click();
+  await expect(page.locator(".bubble").first()).toContainText(problem.parts[0].hints[0]);
+  await expect(page.locator(".bubble").first()).toContainText("written");
+  await expect(page.getByRole("button", { name: /Hint: Concept/ })).toBeVisible();
+});
