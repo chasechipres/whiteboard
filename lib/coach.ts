@@ -63,7 +63,7 @@ export function guardHint(text: string): string | null {
     const lines = b.replace(/```\w*/g, "").split("\n").filter((l) => l.trim());
     if (lines.length > 1) return null;
   }
-  t = t.replace(fence, (b) => b.replace(/```\w*\n?/g, "`").replace(/\n?```/, "`"));
+  t = t.replace(fence, (b) => b.replace(/^```\w*\n?/, "`").replace(/\n?```$/, "`"));
   const codeLike = t.split("\n").filter((l) => /^\s{2,}\S/.test(l) || /^\s*(def|class|for|while|if|return)\b.*:?\s*$/.test(l));
   if (codeLike.length > 1) return null;
   return t.length > 700 ? t.slice(0, 700).replace(/\s+\S*$/, "") + "…" : t;
