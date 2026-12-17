@@ -1,5 +1,5 @@
 "use client";
-import Editor, { type OnMount } from "@monaco-editor/react";
+import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mascot } from "./Mascot.tsx";
@@ -129,7 +129,7 @@ export function Pad({ problem }: { problem: Problem }) {
     r.onReady = () => setPyReady(true);
     runner.current = r;
     if (DEMO) {
-      setStatus({ source: "written", detail: "Demo: hints written ahead. Live hints run through Claude Code locally." });
+      setStatus({ source: "written", detail: "Demo · hints written ahead" });
       return () => r.dispose();
     }
     fetch("/api/coach")
@@ -386,6 +386,35 @@ export function Pad({ problem }: { problem: Problem }) {
     void requestHint(next, "button", results);
   };
 
+  // A dark editor theme in the app's own ink, indigo and coral.
+  const beforeMount: BeforeMount = (monaco) => {
+    monaco.editor.defineTheme("whiteboard", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "keyword", foreground: "a9abff" },
+        { token: "string", foreground: "ffb59e" },
+        { token: "number", foreground: "7fdcb4" },
+        { token: "comment", foreground: "7c7fa6", fontStyle: "italic" },
+        { token: "type", foreground: "7fdcb4" },
+      ],
+      colors: {
+        "editor.background": "#1b1d36",
+        "editor.lineHighlightBackground": "#24274a",
+        "editor.lineHighlightBorder": "#24274a",
+        "editorLineNumber.foreground": "#4f5280",
+        "editorLineNumber.activeForeground": "#c9cbe6",
+        "editor.selectionBackground": "#3a3e8a",
+        "editorCursor.foreground": "#ff7a59",
+        "editorIndentGuide.background1": "#2b2e55",
+        "editorIndentGuide.activeBackground1": "#4b4fd6",
+        "editorBracketHighlight.foreground1": "#c9cbe6",
+        "editorBracketHighlight.foreground2": "#a9abff",
+        "editorBracketHighlight.foreground3": "#ffb59e",
+      },
+    });
+  };
+
   const onMount: OnMount = (editor, monaco) => {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => document.getElementById("run-btn")?.click());
   };
@@ -530,7 +559,8 @@ export function Pad({ problem }: { problem: Problem }) {
           <Editor
             height="100%"
             language="python"
-            theme="vs-dark"
+            theme="whiteboard"
+            beforeMount={beforeMount}
             value={code}
             onMount={onMount}
             onChange={(v) => {

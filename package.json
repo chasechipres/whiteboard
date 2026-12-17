@@ -16,7 +16,8 @@
     "test": "npm run test:unit && npm run test:problems",
     "test:unit": "node --test \"tests/**/*.test.ts\"",
     "test:problems": "node scripts/check-problems.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --project=chromium",
+    "screenshots": "playwright test --project=screenshots && node scripts/make-gif.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

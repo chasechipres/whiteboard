@@ -14,7 +14,11 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } }],
+  projects: [
+    { name: "chromium", testIgnore: /screenshots/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    // `npm run screenshots`: the README's pictures and GIF, written to docs/.
+    { name: "screenshots", testMatch: /screenshots/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 760 } } },
+  ],
   webServer: {
     command: "node scripts/serve-demo.mjs",
     url: `http://127.0.0.1:3001${base}/`,
