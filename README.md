@@ -107,8 +107,8 @@ The pictures in `docs/` come from the demo too. `npm run build:demo && npm run s
 
 Changes go through a branch and a squash-merged pull request, with no Claude attribution in commits or PRs, and the README updated in the same commit. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and [CLAUDE.md](CLAUDE.md) has the same rules for Claude Code.
 
-- `npm install` turns on the git hooks in `.githooks/`: commit-msg refuses Claude attribution, and pre-commit refuses secrets and runs the typecheck, unit tests and problem tests when code is staged.
-- GitHub Actions runs the same checks plus the build and the demo check on every pull request, and `pr-text` checks the PR title and description for attribution.
+- `npm install` turns on the git hooks in `.githooks/`: commit-msg refuses Claude attribution (Co-Authored-By Claude lines, "Generated with Claude Code" lines, session links) and an Anthropic noreply author or committer, and pre-commit refuses secrets and runs the typecheck, unit tests and problem tests when code is staged. Without `npm install`, turn the hooks on with `git config core.hooksPath .githooks`.
+- GitHub Actions runs the same checks plus the build and the demo check on every pull request. `pr-text` checks the PR title and description, and every commit on the branch (message, author and committer), for attribution. To check a branch before pushing: `sh .githooks/check-commits origin/main HEAD`.
 - `.claude/settings.json` turns Claude Code's attribution off and adds two hooks: one flags code changes with no README change, and one blocks `gh pr create` until README.md has changed on the branch.
 
 ## Layout
