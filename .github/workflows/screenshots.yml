@@ -1,9 +1,15 @@
 name: screenshots
 
-# Captures the README's screenshots and replay GIF from the built demo in Chromium, and uploads them as an
-# artifact to look at or commit into docs/. Runs by hand, and on pull requests that change how the app looks.
+# Captures the README's screenshots and replay GIF from the built demo in Chromium and uploads them as an
+# artifact. Runs on pull requests that change how the app looks, and by hand (Actions > screenshots > Run
+# workflow); a run by hand with "commit" ticked also commits the new pictures in docs/ to that branch.
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit the new pictures to docs/ on this branch
+        type: boolean
+        default: false
   pull_request:
     paths: [app/**, components/**, lib/replays/**, e2e/screenshots.spec.ts, scripts/make-gif.mjs]
 
@@ -34,3 +40,23 @@ jobs:
             docs/screenshots/
             docs/replay.gif
           retention-days: 14
+
+  commit:
+    needs: capture
+    if: github.event_name == 'workflow_dispatch' && inputs.commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: screenshots
+          path: docs
+      - name: Commit the pictures
+        run: |
+          git add docs/screenshots docs/replay.gif
+          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update screenshots and replay GIF"
+          git push
