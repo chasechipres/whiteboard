@@ -1,8 +1,31 @@
 # Whiteboard
 
-A small daily interview-practice app. You solve problems in a coding pad, run the tests in your browser, and a coach gives you hints that teach instead of handing over the answer. It's built for about 15 minutes a day.
+Coding interview practice in your browser, with a coach that nudges you toward the idea instead of handing you the answer.
 
-## What's in this first version
+**[Try the demo](https://chasechipres.github.io/whiteboard/)**. It runs entirely in your browser, with the hints written ahead. Run it on your own computer with Claude Code signed in and the coach reads your code and writes each hint live.
+
+![A replay: an attempt is typed, the tests run, and the coach's hints appear one step at a time](docs/replay.gif)
+
+## Quick start
+
+You need Node 20 or newer.
+
+```bash
+git clone https://github.com/chasechipres/whiteboard.git
+cd whiteboard
+npm install
+npm run dev
+```
+
+Then open http://127.0.0.1:3000 and pick a problem. If [Claude Code](https://claude.com/claude-code) is installed and signed in, hints are written live from your Claude plan; otherwise you get the written hints. No API key needed.
+
+`npm install` copies Pyodide into `public/pyodide` so the Python runner works offline. The editor itself loads from the jsDelivr CDN.
+
+## What it does
+
+| | |
+| --- | --- |
+| ![Home: today's goal, replays to watch, the skill tree and the problems](docs/screenshots/home.png) | ![A problem mid-replay: the coach's hints on the left, the code and failing tests on the right](docs/screenshots/coach.png) |
 
 - **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. Ctrl/Cmd+Enter runs the tests.
 - **Python runs in your browser** through Pyodide, which is bundled locally, so code never leaves your machine. A run that goes past 8 seconds is stopped, which catches infinite loops.
@@ -16,20 +39,7 @@ A small daily interview-practice app. You solve problems in a coding pad, run th
 - **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree that counts the parts you've solved in each topic and highlights topics where you needed hints. It's all stored in your browser's localStorage.
 - **Look:** indigo, coral and sand, with Dart the paper airplane as the mascot and favicon, and a matching dark theme in the editor.
 
-## Run it
-
-You need Node 20 or newer.
-
-```bash
-npm install
-npm run dev
-```
-
-Then open http://127.0.0.1:3000.
-
-`npm install` copies Pyodide into `public/pyodide` so the Python runner works offline. The editor itself loads from the jsDelivr CDN.
-
-## Live hints from your Claude plan (no API key)
+## How live hints work (your Claude plan, no API key)
 
 When [Claude Code](https://claude.com/claude-code) is installed and signed in on the same computer, the app's local server asks it for each hint with `claude -p`. That uses your Claude plan, not an API key.
 
@@ -72,7 +82,7 @@ BASE_PATH=/whiteboard npm run build:demo
 BASE_PATH=/whiteboard npm run demo      # http://127.0.0.1:3001/whiteboard/
 ```
 
-`.github/workflows/pages.yml` publishes it to GitHub Pages on each push to `main`. It needs a one-time setting in the repo: **Settings > Pages > Build and deployment > Source: GitHub Actions**. The site is then at https://chasechipres.github.io/whiteboard/.
+`.github/workflows/pages.yml` publishes it to https://chasechipres.github.io/whiteboard/ on each push to `main`. A fork needs one setting first: **Settings > Pages > Build and deployment > Source: GitHub Actions**.
 
 An optional "bring your own Anthropic API key" setting, kept in the visitor's browser, is still an idea and isn't built.
 
