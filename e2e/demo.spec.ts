@@ -20,7 +20,8 @@ async function openWithCode(page: Page, id: string, code: string) {
 test("home lists the problems and says it's a demo", async ({ page }) => {
   await page.goto("");
   await expect(page.getByRole("note")).toContainText("Demo");
-  await expect(page.locator(".card.problem")).toHaveCount(7);
+  await expect(page.locator(".card.problem:not(.replay-card)")).toHaveCount(7);
+  await expect(page.locator(".replay-card")).toHaveCount(3);
 });
 
 test("a reference solution passes in the browser", async ({ page }) => {
@@ -38,4 +39,19 @@ test("the hint button climbs the written ladder", async ({ page }) => {
   await expect(page.locator(".bubble").first()).toContainText(problem.parts[0].hints[0]);
   await expect(page.locator(".bubble").first()).toContainText("written");
   await expect(page.getByRole("button", { name: /Hint: Concept/ })).toBeVisible();
+});
+
+test("a replay types an attempt, runs the tests and ends on a pass", async ({ page }) => {
+  test.setTimeout(120_000);
+  const problem = getProblem("merge-windows")!;
+  await page.goto("");
+  await page.getByRole("link", { name: /Merge Maintenance Windows.*Watch/ }).click();
+  await expect(page.locator(".replay-pill")).toBeVisible();
+  await expect(page.locator(".bubble")).toHaveCount(3, { timeout: 90_000 });
+  await expect(page.locator(".bubble").nth(2)).toContainText(problem.parts[0].hints[2]);
+  await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator(".replay-pill")).toHaveText("Replay finished");
+  await page.getByRole("button", { name: "Exit replay" }).click();
+  await expect(page.getByRole("button", { name: /Run tests/ })).toBeVisible();
+  await expect(page.locator(".bubble")).toHaveCount(0);
 });

@@ -90,6 +90,8 @@ code { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size:
 .pill { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; }
 .pill.easy { background: #e2f6ee; color: #1f7a57; }
 .pill.medium { background: #ecebff; color: var(--indigo-dark); }
+.pill.replay { background: #fff1eb; color: var(--coral-dark); }
+.replay-card .watch { font-weight: 800; color: var(--coral-dark); margin-top: auto; }
 .pill.hard { background: #ffe8e1; color: var(--coral-dark); }
 .dots { display: flex; gap: 5px; }
 .dots span { width: 22px; height: 8px; border-radius: 999px; background: var(--sand-deep); }
@@ -106,7 +108,10 @@ code { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size:
 .pad { display: grid; grid-template-columns: minmax(320px, 38%) 1fr; height: calc(100vh - 58px - var(--banner-h, 0px)); }
 body:has(.demo-banner) { --banner-h: 36px; }
 .prompt-pane { overflow-y: auto; padding: 16px 20px 40px; border-right: 2px solid var(--sand-deep); }
-.pane-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.pane-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; }
+.head-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.replay-pill { font-weight: 800; font-size: 0.8rem; color: #fff; background: var(--coral); padding: 3px 10px; border-radius: 999px; }
+.replay-note { background: #fff1eb; border-radius: 10px; padding: 6px 10px; margin: 0; color: var(--coral-dark); }
 .part { border-left: 4px solid var(--sand-deep); padding: 4px 0 4px 12px; margin: 14px 0; }
 .part.open { border-color: var(--indigo); }
 .part.done { border-color: var(--mint); }

@@ -10,8 +10,9 @@ A small daily interview-practice app. You solve problems in a coding pad, run th
   - Three multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, and a fault-tolerant work queue. They're modeled on the multi-part style reported in public interview write-ups.
   - Four pattern drills: hashing, sliding window, BFS on a grid, and merging intervals.
   - All statements are written for this app. Nothing is copied from LeetCode.
-- **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing.
+- **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. After a free nudge, the Hint button moves on to the next step instead of repeating it.
 - **Interview mode:** hides the coach and starts a 45-minute timer.
+- **Replays:** three problems have a short replay you can watch from the home page or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
 - **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree where weak topics are highlighted. It's all stored in your browser's localStorage.
 
 ## Run it
@@ -46,6 +47,17 @@ Settings go in `.env.local` (see `.env.example`):
 
 **Keep the hint route local.** It runs a command on the machine that serves the app, using your Claude sign-in. The dev and start scripts bind to 127.0.0.1 for that reason. Don't host this server publicly with `HINT_SOURCE=claude-code`. On Vercel the app switches to written hints automatically.
 
+## Recording a replay
+
+A recorded replay shows the live coach at work, so the public demo can show real Claude hints without calling Claude.
+
+1. Run the app locally with Claude Code signed in, and open a problem that has a replay with `?record` on the end, like http://127.0.0.1:3000/practice/merge-windows?record.
+2. Solve it the way you normally would: type, run the tests, ask for hints. Pauses longer than 3 seconds are shortened.
+3. Press **Save recording**. It downloads `<problem-id>.json`.
+4. Save the file in `lib/replays/recorded/`, import it in `lib/replays/index.ts` and add it to `RECORDED`. It takes the place of that problem's scripted replay and is labeled as a recording.
+
+`npm run test:problems` checks every replay: the last run must pass all the tests and every earlier run must fail.
+
 ## Public demo (static, written hints)
 
 Anthropic doesn't allow third-party apps to offer claude.ai sign-in to other people, so a public version can't use visitors' Claude plans, and the hint route can't be hosted. The public demo is a static build of the same app instead:
@@ -69,7 +81,7 @@ An optional "bring your own Anthropic API key" setting, kept in the visitor's br
 npm run typecheck
 npm test                # unit tests, then every reference solution against its tests
 npm run test:unit       # just the unit tests in tests/ (node:test, no extra packages)
-npm run test:problems   # just the problem check: each solution passes, each starter fails
+npm run test:problems   # just the problem check: each solution passes, each starter fails, and every replay checks out
 npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright)
 ```
@@ -98,6 +110,7 @@ Changes go through a branch and a squash-merged pull request, with no Claude att
 | `tests/` | Unit tests for the coach, progress rules and problem data |
 | `lib/claudeCode.ts` | The `claude -p` wrapper |
 | `lib/site.ts` | Demo-build switches: demo mode and the base path |
+| `lib/replays/` | Replays: the scripted ones, recorded ones and the typing animation |
 | `e2e/` | Playwright checks for the static demo |
 | `scripts/serve-demo.mjs` | Serves `out/` locally the way GitHub Pages does |
 | `.githooks/`, `.github/workflows/` | Commit hooks, CI checks and the Pages deploy |
