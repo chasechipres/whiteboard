@@ -1,4 +1,4 @@
-# Prep Coach
+# Whiteboard
 
 A small daily interview-practice app. You solve problems in a coding pad, run the tests in your browser, and a coach gives you hints that teach instead of handing over the answer. It's built for about 15 minutes a day.
 
