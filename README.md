@@ -46,14 +46,22 @@ Settings go in `.env.local` (see `.env.example`):
 
 **Keep the hint route local.** It runs a command on the machine that serves the app, using your Claude sign-in. The dev and start scripts bind to 127.0.0.1 for that reason. Don't host this server publicly with `HINT_SOURCE=claude-code`. On Vercel the app switches to written hints automatically.
 
-## A public demo later
+## Public demo (static, written hints)
 
-Anthropic doesn't allow third-party apps to offer claude.ai sign-in to other people, so a public version can't use visitors' Claude plans. The plan for a public demo is:
+Anthropic doesn't allow third-party apps to offer claude.ai sign-in to other people, so a public version can't use visitors' Claude plans, and the hint route can't be hosted. The public demo is a static build of the same app instead:
 
-1. Written hints only, which work with no backend.
-2. An optional "bring your own Anthropic API key" setting that stays in the visitor's browser and calls the API directly from there.
+- It's the same pad, problems, Python runner, XP and streaks. Python still runs in the visitor's browser.
+- There's no server, so the coach gives the hints written ahead for each step, and a banner at the top says so.
+- `npm run build:demo` sets `STATIC_EXPORT=1`, which makes `next build` write a plain static site to `out/` and leaves the `/api` routes out. `BASE_PATH` sets the folder it's served from (GitHub Pages serves this repo under `/whiteboard`).
 
-Neither is built yet.
+```bash
+BASE_PATH=/whiteboard npm run build:demo
+BASE_PATH=/whiteboard npm run demo      # http://127.0.0.1:3001/whiteboard/
+```
+
+`.github/workflows/pages.yml` publishes it to GitHub Pages on each push to `main`. It needs a one-time setting in the repo: **Settings > Pages > Build and deployment > Source: GitHub Actions**. The site is then at https://chasechipres.github.io/whiteboard/.
+
+An optional "bring your own Anthropic API key" setting, kept in the visitor's browser, is still an idea and isn't built.
 
 ## Checks
 
@@ -63,16 +71,19 @@ npm test                # unit tests, then every reference solution against its 
 npm run test:unit       # just the unit tests in tests/ (node:test, no extra packages)
 npm run test:problems   # just the problem check: each solution passes, each starter fails
 npm run build
+npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright)
 ```
 
 The unit tests cover the hint guard that throws away code dumps, the hint prompt, XP and streak rules, the shape of every problem (four written hints per part, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
+
+For the browser check, install Chromium once with `npx playwright install chromium`. CI's `demo` job builds the demo and runs the same check on every pull request.
 
 ## Contributing
 
 Changes go through a branch and a squash-merged pull request, with no Claude attribution in commits or PRs, and the README updated in the same commit. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and [CLAUDE.md](CLAUDE.md) has the same rules for Claude Code.
 
 - `npm install` turns on the git hooks in `.githooks/`: commit-msg refuses Claude attribution, and pre-commit refuses secrets and runs the typecheck, unit tests and problem tests when code is staged.
-- GitHub Actions runs the same checks plus the build on every pull request, and `pr-text` checks the PR title and description for attribution.
+- GitHub Actions runs the same checks plus the build and the demo check on every pull request, and `pr-text` checks the PR title and description for attribution.
 - `.claude/settings.json` turns Claude Code's attribution off and adds two hooks: one flags code changes with no README change, and one blocks `gh pr create` until README.md has changed on the branch.
 
 ## Layout
@@ -86,5 +97,8 @@ Changes go through a branch and a squash-merged pull request, with no Claude att
 | `public/runner/` | The Pyodide worker and the Python test harness |
 | `tests/` | Unit tests for the coach, progress rules and problem data |
 | `lib/claudeCode.ts` | The `claude -p` wrapper |
-| `.githooks/`, `.github/workflows/` | Commit hooks and CI checks |
+| `lib/site.ts` | Demo-build switches: demo mode and the base path |
+| `e2e/` | Playwright checks for the static demo |
+| `scripts/serve-demo.mjs` | Serves `out/` locally the way GitHub Pages does |
+| `.githooks/`, `.github/workflows/` | Commit hooks, CI checks and the Pages deploy |
 | `.claude/` | Claude Code settings and hooks for this repo |

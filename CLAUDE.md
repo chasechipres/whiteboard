@@ -12,6 +12,8 @@ npm run dev              # http://127.0.0.1:3000
 npm run typecheck
 npm test                 # unit tests (tests/) and every reference solution against its tests, in Pyodide
 npm run build
+BASE_PATH=/whiteboard npm run build:demo   # static demo in out/: written hints, no /api routes
+npm run test:e2e         # Playwright clicks through the built demo
 ```
 
 ## Rules for the app
@@ -21,6 +23,8 @@ npm run build
 - A new problem needs a statement in `lib/problems/`, a reference solution in `solutions/`, four written hints
   per part, and `npm run test:problems` passing.
 - Reference solutions are read only by the server. Never import `solutions/` into client code.
+- Anything the browser loads by path (fetch, Worker, importScripts) goes through `withBase` in `lib/site.ts`
+  or works out the base path itself, so the demo still works under `/whiteboard` on GitHub Pages.
 - Hints teach, never solve: keep `COACH_SYSTEM_PROMPT` and `guardHint` in `lib/coach.ts` strict.
 - The hint route runs Claude Code with the user's sign-in, so it stays on 127.0.0.1. Never add claude.ai
   sign-in for other people; a public version uses written hints and an optional API key kept in the browser.

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mascot } from "./Mascot.tsx";
 import { PyRunner, type RunTest } from "@/lib/runner.ts";
+import { DEMO } from "@/lib/site.ts";
 import {
   CLEAN_BONUS,
   HINT_COST,
@@ -90,6 +91,10 @@ export function Pad({ problem }: { problem: Problem }) {
     const r = new PyRunner();
     r.onReady = () => setPyReady(true);
     runner.current = r;
+    if (DEMO) {
+      setStatus({ source: "written", detail: "Demo: hints written ahead. Live hints run through Claude Code locally." });
+      return () => r.dispose();
+    }
     fetch("/api/coach")
       .then((res) => (res.ok ? res.json() : null))
       .then((s) => setStatus(s ?? { source: "written", detail: "Using hints written ahead" }))
@@ -111,17 +116,24 @@ export function Pad({ problem }: { problem: Problem }) {
     async (level: HintLevel, trigger: HintRequest["trigger"], latest: TestResult[]) => {
       setAsking(true);
       const req: HintRequest = { problemId: problem.id, part: unlocked, level, code: codeRef.current, results: latest, trigger };
+      const written: HintResponse = { hint: problem.parts[unlocked].hints[level - 1], level, source: "written" };
       let res: HintResponse;
-      try {
-        const r = await fetch("/api/hint", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(req),
-        });
-        if (!r.ok) throw new Error(String(r.status));
-        res = await r.json();
-      } catch {
-        res = { hint: problem.parts[unlocked].hints[level - 1], level, source: "written" };
+      if (DEMO) {
+        // The static demo has no server, so the hint comes from the written ladder after a short pause.
+        await new Promise((done) => setTimeout(done, 600));
+        res = written;
+      } else {
+        try {
+          const r = await fetch("/api/hint", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(req),
+          });
+          if (!r.ok) throw new Error(String(r.status));
+          res = await r.json();
+        } catch {
+          res = written;
+        }
       }
       setCoach((c) => [...c, { part: unlocked, level, text: res.hint, source: res.source, auto: trigger !== "button", note: res.note }]);
       setAsking(false);
