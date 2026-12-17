@@ -1,4 +1,4 @@
-# Prep Coach
+# Whiteboard
 
 A small daily interview-practice app. You solve problems in a coding pad, run the tests in your browser, and a coach gives you hints that teach instead of handing over the answer. It's built for about 15 minutes a day.
 
@@ -13,7 +13,8 @@ A small daily interview-practice app. You solve problems in a coding pad, run th
 - **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. After a free nudge, the Hint button moves on to the next step instead of repeating it.
 - **Interview mode:** hides the coach and starts a 45-minute timer.
 - **Replays:** three problems have a short replay you can watch from the home page or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
-- **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree where weak topics are highlighted. It's all stored in your browser's localStorage.
+- **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree that counts the parts you've solved in each topic and highlights topics where you needed hints. It's all stored in your browser's localStorage.
+- **Look:** indigo, coral and sand, with Dart the paper airplane as the mascot and favicon, and a matching dark theme in the editor.
 
 ## Run it
 

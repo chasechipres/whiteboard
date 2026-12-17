@@ -50,9 +50,11 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
       <section className="hero card">
         <Mascot size={64} mood={doneToday ? "cheer" : "calm"} />
         <div>
-          <h1>{doneToday ? "Nice work today." : "Ready for today's 15 minutes?"}</h1>
+          <h1>{doneToday ? "Nice work today." : p?.xp ? "Ready for today's 15 minutes?" : "Practice coding interviews with a coach that teaches."}</h1>
           <p className="muted">
-            Daily goal: one part solved. {doneToday ? `You've solved ${doneToday} part${doneToday === 1 ? "" : "s"} today.` : "Fewer hints earn more XP."}
+            {p?.xp
+              ? `Daily goal: one part solved. ${doneToday ? `You've solved ${doneToday} part${doneToday === 1 ? "" : "s"} today.` : "Fewer hints earn more XP."}`
+              : "Solve interview-style problems in Python, right in your browser. Get stuck and the coach nudges you toward the idea, never the answer."}
           </p>
         </div>
         <Link href={`/practice/${next.id}`} className="btn primary">
@@ -84,11 +86,14 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
         <div className="tree">
           {allTopics.map((t) => {
             const s = p?.topics[t];
-            const pct = s ? Math.round((100 * s.solved) / Math.max(1, s.attempts)) : 0;
             return (
-              <span key={t} className={`node ${weak.includes(t) ? "weak" : ""} ${s?.solved ? "lit" : ""}`} title={s ? `${s.solved} solved, ${s.hints} hints` : "Not started"}>
+              <span
+                key={t}
+                className={`node ${weak.includes(t) && s?.hints ? "weak" : ""} ${s?.solved ? "lit" : ""}`}
+                title={s ? `${s.solved} part${s.solved === 1 ? "" : "s"} solved with ${s.hints} hint step${s.hints === 1 ? "" : "s"}` : "Not started"}
+              >
                 {t}
-                {s ? <em>{pct}%</em> : null}
+                {s?.solved ? <span className="count">{s.solved}</span> : null}
               </span>
             );
           })}
