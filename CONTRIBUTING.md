@@ -14,7 +14,8 @@ Node 20 or newer, then `npm install`. That copies Pyodide into `public/pyodide` 
    `docs/`, `chore/`). One topic per branch.
 2. Commit with a short imperative subject (72 characters or fewer, like "Add a spreadsheet problem"), and a
    body only when the why isn't obvious. **No Claude attribution:** no `Co-Authored-By`, session links or
-   "Generated with" lines. The commit-msg hook refuses them.
+   "Generated with" lines, and commit as yourself, not an Anthropic noreply address. The commit-msg hook refuses
+   both.
 3. **Update README.md in the same commit** when the change affects what the app does, its setup, commands,
    settings or file layout.
 4. Run the checks: `npm run typecheck && npm test && npm run build`. The pre-commit hook runs the
@@ -29,7 +30,8 @@ Title like a commit subject. Body, in this order:
 - **Testing:** the commands run and their result, plus anything checked by hand or not checked.
 
 The `pr-text` check refuses Claude attribution in the title or body, since a squash merge turns them into the
-commit on `main`.
+commit on `main`, and in any commit on the branch: its message, or an Anthropic noreply author or committer.
+Check a branch yourself with `sh .githooks/check-commits origin/main HEAD`.
 
 ## Merging
 

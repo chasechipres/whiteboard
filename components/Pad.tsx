@@ -500,8 +500,8 @@ export function Pad({ problem }: { problem: Problem }) {
             {replay && (
               <p className="tiny replay-note">
                 {replay.kind === "recorded"
-                  ? "Recorded session · these hints were written live by the coach"
-                  : "Scripted replay · hints from this problem's written ladder"}
+                  ? "Replaying a recorded session. These are the hints the coach gave live."
+                  : "Replaying a scripted session. The hints are this problem's written ladder, the same ones the demo gives you."}
               </p>
             )}
             {!replay && coach.filter((m) => m.part === unlocked || solved).length === 0 && (
