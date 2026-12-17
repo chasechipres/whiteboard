@@ -5,7 +5,7 @@ import { StatsBar } from "@/components/StatsBar.tsx";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Prep Coach",
+  title: "Whiteboard",
   description: "Interview practice with a coach that teaches instead of solving",
 };
 
@@ -16,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <header className="topbar">
           <Link href="/" className="brand">
             <Mascot size={30} />
-            <span>Prep Coach</span>
+            <span>Whiteboard</span>
           </Link>
           <StatsBar />
         </header>

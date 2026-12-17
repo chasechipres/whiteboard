@@ -1,4 +1,4 @@
-# prep-coach: notes for Claude
+# whiteboard: notes for Claude
 
 A daily coding-interview practice app: a coding pad, Python tests run in the browser (Pyodide), and a coach
 that gives hints on a four-step ladder without handing over the solution. See README.md for what's in it and
