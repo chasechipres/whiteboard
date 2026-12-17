@@ -63,6 +63,17 @@ code { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size:
 .btn.ghost { background: transparent; box-shadow: none; border-color: transparent; color: #c9cbe6; }
 .btn.small { padding: 5px 10px; font-size: 0.82rem; }
 
+/* Static demo notice */
+.demo-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 20px;
+  background: #fff1eb; border-bottom: 2px solid #ffd8ca; color: var(--ink); font-size: 0.85rem;
+}
+.demo-banner strong {
+  background: var(--coral); color: #fff; padding: 1px 8px; border-radius: 999px; font-size: 0.72rem;
+  text-transform: uppercase; letter-spacing: 0.05em;
+}
+.demo-banner a { font-weight: 800; color: var(--coral-dark); }
+
 /* Home */
 .home { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
 .card {
@@ -92,7 +103,8 @@ code { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size:
 .node.weak { border-color: var(--coral); color: var(--coral-dark); box-shadow: 0 0 0 4px #ffe3da; }
 
 /* Practice pad: prompt on the left, editor and console on the right */
-.pad { display: grid; grid-template-columns: minmax(320px, 38%) 1fr; height: calc(100vh - 58px); }
+.pad { display: grid; grid-template-columns: minmax(320px, 38%) 1fr; height: calc(100vh - 58px - var(--banner-h, 0px)); }
+body:has(.demo-banner) { --banner-h: 36px; }
 .prompt-pane { overflow-y: auto; padding: 16px 20px 40px; border-right: 2px solid var(--sand-deep); }
 .pane-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .part { border-left: 4px solid var(--sand-deep); padding: 4px 0 4px 12px; margin: 14px 0; }

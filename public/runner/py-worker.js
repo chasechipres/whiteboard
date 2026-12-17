@@ -1,10 +1,12 @@
 /* Runs Python in the browser with Pyodide. The page kills and restarts this
    worker when a run takes too long, so an infinite loop can't freeze the tab. */
-importScripts("/pyodide/pyodide.js");
+// The site can be served under a base path (like /whiteboard on GitHub Pages), so find it from this file's URL.
+const base = self.location.pathname.replace(/\/runner\/py-worker\.js$/, "");
+importScripts(`${base}/pyodide/pyodide.js`);
 
 const ready = (async () => {
-  const py = await loadPyodide({ indexURL: "/pyodide/" });
-  const harness = await (await fetch("/runner/harness.py")).text();
+  const py = await loadPyodide({ indexURL: `${base}/pyodide/` });
+  const harness = await (await fetch(`${base}/runner/harness.py`)).text();
   py.runPython(harness);
   return py;
 })();

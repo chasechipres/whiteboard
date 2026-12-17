@@ -1,4 +1,5 @@
 "use client";
+import { withBase } from "./site.ts";
 import type { TestResult } from "./types.ts";
 
 export type RunEvent =
@@ -26,7 +27,7 @@ export class PyRunner {
 
   private spawn() {
     this.ready = false;
-    this.worker = new Worker("/runner/py-worker.js");
+    this.worker = new Worker(withBase("/runner/py-worker.js"));
     this.worker.addEventListener("message", (e) => {
       if (e.data?.type === "ready") {
         this.ready = true;
