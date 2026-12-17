@@ -87,6 +87,8 @@ npm run build:demo && npm run test:e2e   # clicks through the static demo in Chr
 
 For the browser check, install Chromium once with `npx playwright install chromium`. CI's `demo` job builds the demo and runs the same check on every pull request.
 
+The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/` and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch.
+
 ## Contributing
 
 Changes go through a branch and a squash-merged pull request, with no Claude attribution in commits or PRs, and the README updated in the same commit. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and [CLAUDE.md](CLAUDE.md) has the same rules for Claude Code.
