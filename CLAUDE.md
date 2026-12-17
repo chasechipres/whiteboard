@@ -1,4 +1,4 @@
-# prep-coach: notes for Claude
+# whiteboard: notes for Claude
 
 A daily coding-interview practice app: a coding pad, Python tests run in the browser (Pyodide), and a coach
 that gives hints on a four-step ladder without handing over the solution. See README.md for what's in it and
@@ -10,7 +10,7 @@ how to run it.
 npm install              # also copies Pyodide into public/ and turns on the git hooks in .githooks/
 npm run dev              # http://127.0.0.1:3000
 npm run typecheck
-npm run test:problems    # every reference solution against its tests, in Pyodide
+npm test                 # unit tests (tests/) and every reference solution against its tests, in Pyodide
 npm run build
 BASE_PATH=/whiteboard npm run build:demo   # static demo in out/: written hints, no /api routes
 npm run test:e2e         # Playwright clicks through the built demo
@@ -42,7 +42,7 @@ squash-merged pull request whose body has Summary, Changes and Testing. Merge on
 - **Keep README.md current in the same commit.** When a change adds, removes or changes what the app does, its
   setup, commands, settings or layout, update the README in that commit. A Stop hook flags code changes with
   no README change, and a PreToolUse hook blocks `gh pr create` until README.md has changed on the branch.
-- **Check before pushing:** `npm run typecheck && npm run test:problems && npm run build`. The pre-commit hook
+- **Check before pushing:** `npm run typecheck && npm test && npm run build`. The pre-commit hook
   runs the first two when code is staged. Watch CI on the PR to the end.
 - **After a merge, clean up:** `git switch main && git pull --ff-only && git fetch --prune`, then delete the
   local branch once `git diff main <branch>` is empty.
