@@ -1,0 +1,62 @@
+import { strict as assert } from "node:assert";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it } from "node:test";
+import { PROBLEMS, getProblem } from "../lib/problems/index.ts";
+
+const root = join(import.meta.dirname, "..");
+
+describe("problem set", () => {
+  it("has unique ids", () => {
+    const ids = PROBLEMS.map((p) => p.id);
+    assert.equal(new Set(ids).size, ids.length);
+  });
+
+  it("finds problems by id", () => {
+    assert.equal(getProblem("merge-windows")?.title, "Merge Maintenance Windows");
+    assert.equal(getProblem("nope"), undefined);
+  });
+
+  for (const p of PROBLEMS) {
+    describe(p.id, () => {
+      it("has a reference solution", () => {
+        assert.ok(existsSync(join(root, "solutions", `${p.id}.py`)));
+      });
+
+      it("has starter code, an intro and at least one topic", () => {
+        assert.ok(p.starter.trim());
+        assert.ok(p.intro.trim());
+        assert.ok(p.topics.length > 0);
+      });
+
+      it("matches its kind: multi-part builds have more than one part", () => {
+        assert.equal(p.kind === "multipart", p.parts.length > 1);
+      });
+
+      p.parts.forEach((part, i) => {
+        it(`part ${i + 1} has tests with unique names and four written hints`, () => {
+          assert.ok(part.tests.length > 0);
+          const names = part.tests.map((t) => t.name);
+          assert.equal(new Set(names).size, names.length);
+          assert.equal(part.hints.length, 4);
+          for (const h of part.hints) assert.ok(h.trim().length > 10);
+        });
+      });
+    });
+  }
+});
+
+describe("reference solutions stay on the server", () => {
+  const files = (dir: string): string[] =>
+    readdirSync(join(root, dir)).flatMap((name) => {
+      const rel = join(dir, name);
+      return statSync(join(root, rel)).isDirectory() ? files(rel) : [rel];
+    });
+
+  it("only the hint route reads solutions/", () => {
+    const readers = ["app", "components", "lib"]
+      .flatMap(files)
+      .filter((f) => /\.(ts|tsx)$/.test(f) && /["'`/]solutions["'`/]/.test(readFileSync(join(root, f), "utf8")));
+    assert.deepEqual(readers, [join("app", "api", "hint", "route.ts")]);
+  });
+});

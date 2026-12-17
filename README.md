@@ -1,4 +1,4 @@
-# Prep Coach
+# Whiteboard
 
 A small daily interview-practice app. You solve problems in a coding pad, run the tests in your browser, and a coach gives you hints that teach instead of handing over the answer. It's built for about 15 minutes a day.
 
@@ -67,10 +67,14 @@ An optional "bring your own Anthropic API key" setting, kept in the visitor's br
 
 ```bash
 npm run typecheck
-npm run test:problems   # runs every reference solution against its tests in Pyodide
+npm test                # unit tests, then every reference solution against its tests
+npm run test:unit       # just the unit tests in tests/ (node:test, no extra packages)
+npm run test:problems   # just the problem check: each solution passes, each starter fails
 npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright)
 ```
+
+The unit tests cover the hint guard that throws away code dumps, the hint prompt, XP and streak rules, the shape of every problem (four written hints per part, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
 
 For the browser check, install Chromium once with `npx playwright install chromium`. CI's `demo` job builds the demo and runs the same check on every pull request.
 
@@ -78,7 +82,7 @@ For the browser check, install Chromium once with `npx playwright install chromi
 
 Changes go through a branch and a squash-merged pull request, with no Claude attribution in commits or PRs, and the README updated in the same commit. [CONTRIBUTING.md](CONTRIBUTING.md) has the steps, and [CLAUDE.md](CLAUDE.md) has the same rules for Claude Code.
 
-- `npm install` turns on the git hooks in `.githooks/`: commit-msg refuses Claude attribution, and pre-commit refuses secrets and runs the typecheck and problem tests when code is staged.
+- `npm install` turns on the git hooks in `.githooks/`: commit-msg refuses Claude attribution, and pre-commit refuses secrets and runs the typecheck, unit tests and problem tests when code is staged.
 - GitHub Actions runs the same checks plus the build and the demo check on every pull request, and `pr-text` checks the PR title and description for attribution.
 - `.claude/settings.json` turns Claude Code's attribution off and adds two hooks: one flags code changes with no README change, and one blocks `gh pr create` until README.md has changed on the branch.
 
@@ -91,6 +95,7 @@ Changes go through a branch and a squash-merged pull request, with no Claude att
 | `lib/problems/` | Problem statements, tests and hint ladders |
 | `solutions/` | Reference solutions. These are read only by the server for hints and never sent to the browser |
 | `public/runner/` | The Pyodide worker and the Python test harness |
+| `tests/` | Unit tests for the coach, progress rules and problem data |
 | `lib/claudeCode.ts` | The `claude -p` wrapper |
 | `lib/site.ts` | Demo-build switches: demo mode and the base path |
 | `e2e/` | Playwright checks for the static demo |
