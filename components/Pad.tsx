@@ -588,6 +588,7 @@ export function Pad({ problem }: { problem: Problem }) {
               fontSize: 14,
               fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
               lineHeight: 22,
+              fontLigatures: false,
               padding: { top: 6 },
               renderLineHighlight: "all",
               minimap: { enabled: false },
