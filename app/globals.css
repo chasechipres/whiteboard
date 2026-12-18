@@ -182,6 +182,9 @@ body:has(.demo-banner) { --banner-h: 36px; }
   .kbd, .editor-head .lang, .editor-head:has(.replay-pill) .muted { display: none; }
   .btn, .tabs button { min-height: 44px; }
 }
+@media (max-width: 370px) {
+  .chip.level { display: none; }
+}
 @media (max-width: 340px) {
   .brand span { display: none; }
 }

@@ -26,7 +26,7 @@ export function StatsBar() {
       <span className="chip streak" title="Days in a row with at least one part solved (one free miss a week)">
         🔥 {p.streak}<span className="unit"> day{p.streak === 1 ? "" : "s"}</span>
       </span>
-      <span className="chip" title={`${lv.into} of ${lv.next} XP to the next level`}>
+      <span className="chip level" title={`${lv.into} of ${lv.next} XP to the next level`}>
         Level {lv.level}
         <span className="bar"><span style={{ width: `${lv.into}%` }} /></span>
       </span>

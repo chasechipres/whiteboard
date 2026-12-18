@@ -46,7 +46,7 @@ On a phone:
 - **Replays:** three problems have a short replay you can watch from the home page or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
 - **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree that counts the parts you've solved in each topic and highlights topics where you needed hints. It's all stored in your browser's localStorage.
 - **Look:** indigo, coral and sand, with Dart the paper airplane as the mascot and favicon, and a matching dark theme in the editor.
-- **Works on phones:** the pages fit a phone's width, buttons are at least 44px tall to tap, and on a narrow screen the problem, coach and editor stack in one column. A replay scrolls to whatever it's typing in or the hint it just gave, so it can be watched on a phone.
+- **Works on phones:** the pages fit a phone's width (on the narrowest phones the top bar shows just the streak and XP), buttons are at least 44px tall to tap, and on a narrow screen the problem, coach and editor stack in one column. A replay scrolls to whatever it's typing in or the hint it just gave, so it can be watched on a phone.
 
 ## How live hints work (your Claude plan, no API key)
 
