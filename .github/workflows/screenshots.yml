@@ -1,6 +1,6 @@
 name: screenshots
 
-# Captures the README's screenshots and replay GIF from the built demo in Chromium and uploads them as an
+# Captures the README's screenshots, replay GIF and phone-size audit from the built demo in Chromium and uploads them as an
 # artifact. Runs on pull requests that change how the app looks, and by hand (Actions > screenshots > Run
 # workflow); a run by hand with "commit" ticked also commits the new pictures in docs/ to that branch.
 on:
@@ -39,6 +39,12 @@ jobs:
           path: |
             docs/screenshots/
             docs/replay.gif
+          retention-days: 14
+      # Every screen at five phone sizes, with a report per phone of overflow and small tap targets.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-audit
+          path: test-results/mobile-audit/
           retention-days: 14
 
   commit:

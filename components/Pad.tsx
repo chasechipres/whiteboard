@@ -45,6 +45,18 @@ const TYPE_MS = 28;
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const INTERVIEW_MINUTES = 45;
 
+/**
+ * On a phone the prompt, coach and editor stack in one column, so a replay would type and get hints off screen.
+ * There, bring whatever the replay is acting on into view. Wide screens show everything at once and never scroll.
+ */
+function follow(el: Element | null | undefined) {
+  if (!el || !window.matchMedia("(max-width: 860px)").matches) return;
+  const r = el.getBoundingClientRect();
+  if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+  const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+}
+
 export function Pad({ problem }: { problem: Problem }) {
   const runner = useRef<PyRunner | null>(null);
   const [pyReady, setPyReady] = useState(false);
@@ -77,6 +89,7 @@ export function Pad({ problem }: { problem: Problem }) {
   // A replay drives the editor and the tests; while it plays, nothing is saved and no XP is earned.
   const replaying = useRef(false);
   const replayToken = useRef(0);
+  const workPane = useRef<HTMLElement>(null);
   // Recording (local only, ?record in the URL): code snapshots, runs and hints, saved as a replay file.
   const recorder = useRef<{ last: number; code: string; steps: ReplayStep[] } | null>(null);
   const replayFor = useMemo(() => getReplay(problem.id), [problem]);
@@ -306,6 +319,7 @@ export function Pad({ problem }: { problem: Problem }) {
         await sleep(step.wait);
         if (!alive()) return;
         if (step.type === "code") {
+          follow(workPane.current);
           for (const frame of typingFrames(current, step.code)) {
             codeRef.current = frame;
             setCode(frame);
@@ -314,10 +328,13 @@ export function Pad({ problem }: { problem: Problem }) {
           }
           current = step.code;
         } else if (step.type === "run") {
+          follow(workPane.current);
           await sleep(50); // let the last frame render before the run reads it
           await runRef.current();
         } else {
           setCoach((c) => [...c, { part: 0, level: step.level, text: step.text, source: step.source, auto: step.auto, replay: true }]);
+          await sleep(50); // let the bubble render before scrolling to it
+          follow(Array.from(document.querySelectorAll(".coach .bubble")).at(-1));
         }
         if (!alive()) return;
       }
@@ -535,7 +552,7 @@ export function Pad({ problem }: { problem: Problem }) {
         )}
       </section>
 
-      <section className="work-pane">
+      <section className="work-pane" ref={workPane}>
         <div className="editor-head">
           <span className="lang">Python 3</span>
           <span className="muted tiny">{pyReady ? "Python ready" : "Loading Python…"}</span>
@@ -550,7 +567,7 @@ export function Pad({ problem }: { problem: Problem }) {
             <>
               <button className="btn small ghost" onClick={resetCode}>Reset</button>
               <button id="run-btn" className="btn primary" onClick={run} disabled={running}>
-                {running ? "Running…" : "Run tests"} <span className="tiny">⌘↵</span>
+                {running ? "Running…" : "Run tests"} <span className="tiny kbd">⌘↵</span>
               </button>
             </>
           )}

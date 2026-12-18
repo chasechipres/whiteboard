@@ -15,7 +15,13 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "chromium", testIgnore: /screenshots/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "chromium", testIgnore: /screenshots|mobile/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    // A small Android phone in Chromium (CI installs only Chromium): page width and tap targets.
+    {
+      name: "mobile",
+      testMatch: /mobile\.spec/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    },
     // `npm run screenshots`: the README's pictures and GIF, written to docs/.
     { name: "screenshots", testMatch: /screenshots/, use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 760 } } },
   ],
