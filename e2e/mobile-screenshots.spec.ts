@@ -75,7 +75,7 @@ for (const phone of phones) {
     await shot("home-full", true);
     report[`${phone.name} home`] = await measure(page);
 
-    await page.goto("practice/merge-windows/");
+    await page.goto("practice/work-queue/");
     await expect(page.getByText("Python ready")).toBeVisible({ timeout: 60_000 });
     await shot("problem");
     report[`${phone.name} problem`] = await measure(page);
