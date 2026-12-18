@@ -179,8 +179,7 @@ body:has(.demo-banner) { --banner-h: 36px; }
   .hero > div { flex: none; }
   .hero .btn { display: block; white-space: normal; width: 100%; text-align: center; margin-top: 4px; }
   .prompt-pane { padding: 12px 14px 28px; border-right: none; }
-  .pane-head > a { padding: 12px 0; }
-  .kbd { display: none; }
+  .kbd, .editor-head .lang, .editor-head:has(.replay-pill) .muted { display: none; }
   .btn, .tabs button { min-height: 44px; }
 }
 @media (max-width: 340px) {
@@ -188,6 +187,7 @@ body:has(.demo-banner) { --banner-h: 36px; }
 }
 @media (max-width: 860px) and (pointer: coarse) {
   .btn, .tabs button { min-height: 44px; }
+  .brand, .pane-head > a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 /* Phones turned sideways: the top bar scrolls away so the editor gets the height. */
 @media (max-height: 500px) and (max-width: 960px) {
