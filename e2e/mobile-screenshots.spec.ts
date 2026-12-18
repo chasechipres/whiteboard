@@ -1,13 +1,17 @@
-// Phone-sized pictures of every screen of the built demo, written to docs/screenshots/mobile/, plus a report per
-// phone (*-report.json) of anything wider than the screen and any tap target under 44px. Part of
-// `npm run screenshots`. A phone browser widens the page to fit what overflows, so the report compares against
-// the phone's own width, not window.innerWidth.
+// Phone-sized pictures of the built demo, part of `npm run screenshots`. Three iPhone 15 pictures for the README go
+// to docs/screenshots/mobile/. Every screen at five phone sizes, with a report per phone of anything wider than the
+// screen and any tap target under 44px, goes to test-results/mobile-audit/ (uploaded by the screenshots workflow).
+// A phone browser widens the page to fit what overflows, so the report compares against the phone's own width,
+// not window.innerWidth.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-const out = join(import.meta.dirname, "..", "docs", "screenshots", "mobile");
+const docs = join(import.meta.dirname, "..", "docs", "screenshots", "mobile");
+const out = join(import.meta.dirname, "..", "test-results", "mobile-audit");
+mkdirSync(docs, { recursive: true });
 mkdirSync(out, { recursive: true });
+const forReadme = "iphone-15";
 
 const phones = [
   { name: "iphone-se", width: 375, height: 667 },
@@ -68,7 +72,10 @@ for (const phone of phones) {
     test.setTimeout(150_000);
     const { context, page } = await open(browser, phone);
     const report: Record<string, unknown> = {};
-    const shot = (screen: string, fullPage = false) => page.screenshot({ path: join(out, `${phone.name}-${screen}.png`), fullPage });
+    const shot = async (screen: string, fullPage = false) => {
+      await page.screenshot({ path: join(out, `${phone.name}-${screen}.png`), fullPage });
+      if (phone.name === forReadme && !fullPage && screen !== "editor") await page.screenshot({ path: join(docs, `${screen}.png`) });
+    };
 
     await page.goto("");
     await expect(page.locator(".replay-card")).toHaveCount(3);
