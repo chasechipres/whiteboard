@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
   // Some progress, so the top bar shows its streak, level and XP chips at full width.
   await page.addInitScript(() => {
     const progress = { xp: 1236, streak: 16, days: {}, topics: {}, problems: {} };
-    window.localStorage.setItem("prep-coach-progress-v1", JSON.stringify(progress));
+    window.localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
   });
 });
 

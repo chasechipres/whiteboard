@@ -32,7 +32,7 @@ async function seed(page: Page) {
       topics: { hashing: { attempts: 3, hints: 1, solved: 3 }, intervals: { attempts: 1, hints: 3, solved: 1 } },
       problems: { "merge-windows": { partsDone: 1, hintLevels: [3], xpEarned: 8 } },
     };
-    if (!localStorage.getItem("prep-coach-progress-v1")) localStorage.setItem("prep-coach-progress-v1", JSON.stringify(progress));
+    if (!localStorage.getItem("whiteboard-progress-v1")) localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
   });
 }
 
