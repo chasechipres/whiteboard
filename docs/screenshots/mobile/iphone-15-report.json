@@ -1,0 +1,41 @@
+{
+  "iphone-15 home": {
+    "scrollWidth": 467,
+    "innerWidth": 467,
+    "wide": [],
+    "small": [
+      "a.brand \"Whiteboard\" 154x30",
+      "a \"How it works\" 100x16",
+      "a.btn.primary \"Start: Matching Orders\" 244x41"
+    ]
+  },
+  "iphone-15 problem": {
+    "scrollWidth": 443,
+    "innerWidth": 443,
+    "wide": [],
+    "small": [
+      "a.brand \"Whiteboard\" 154x30",
+      "a \"How it works\" 100x16",
+      "a.muted.small \"← All problems\" 106x16",
+      "button.btn.small \"Interview mode\" 139x29",
+      "button.btn \"Hint: Nudge (−4 XP)\" 319x41",
+      "button.btn.small.ghost \"Reset\" 66x29",
+      "button.on \"Tests\" 59x31",
+      "button \"Output\" 74x31"
+    ]
+  },
+  "iphone-15 replay": {
+    "scrollWidth": 443,
+    "innerWidth": 443,
+    "wide": [],
+    "small": [
+      "a.brand \"Whiteboard\" 154x30",
+      "a \"How it works\" 100x16",
+      "a.muted.small \"← All problems\" 106x16",
+      "button.btn.small \"Interview mode\" 139x29",
+      "button.btn.small.ghost \"Restart\" 79x29",
+      "button.on \"Tests 3/5\" 88x31",
+      "button \"Output\" 74x31"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "iphone-15-landscape home": {
+    "scrollWidth": 852,
+    "innerWidth": 852,
+    "wide": [],
+    "small": [
+      "a.brand \"Whiteboard\" 154x30",
+      "a \"How it works\" 100x16",
+      "a.btn.primary \"Start: Matching Orders\" 244x41"
+    ]
+  },
+  "iphone-15-landscape problem": {
+    "scrollWidth": 852,
+    "innerWidth": 852,
+    "wide": [],
+    "small": [
+      "a.brand \"Whiteboard\" 154x30",
+      "a \"How it works\" 100x16",
+      "a.muted.small \"← All problems\" 106x16",
+      "button.btn.small \"Interview mode\" 139x29",
+      "button.btn \"Hint: Nudge (−4 XP)\" 778x41",
+      "button.btn.small.ghost \"Reset\" 66x29",
+      "button.btn.primary \"Run tests ⌘↵\" 149x41",
+      "button.on \"Tests\" 59x31",
+      "button \"Output\" 74x31"
+    ]
+  }
+}
