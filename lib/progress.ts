@@ -23,14 +23,17 @@ export type Progress = {
   topics: Record<string, TopicStat>;
 };
 
-const KEY = "prep-coach-progress-v1";
+export const PROGRESS_KEY = "whiteboard-progress-v1";
+// The app was called prep-coach; progress saved under the old key still loads.
+const LEGACY_KEY = "prep-coach-progress-v1";
+export const PROGRESS_EVENT = "whiteboard-progress";
 
 const empty = (): Progress => ({ xp: 0, streak: 0, days: {}, problems: {}, topics: {} });
 
 export function loadProgress(): Progress {
   if (typeof window === "undefined") return empty();
   try {
-    const raw = window.localStorage.getItem(KEY);
+    const raw = window.localStorage.getItem(PROGRESS_KEY) ?? window.localStorage.getItem(LEGACY_KEY);
     return raw ? { ...empty(), ...JSON.parse(raw) } : empty();
   } catch {
     return empty();
@@ -38,8 +41,9 @@ export function loadProgress(): Progress {
 }
 
 export function saveProgress(p: Progress) {
-  window.localStorage.setItem(KEY, JSON.stringify(p));
-  window.dispatchEvent(new Event("prep-coach-progress"));
+  window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+  window.localStorage.removeItem(LEGACY_KEY);
+  window.dispatchEvent(new Event(PROGRESS_EVENT));
 }
 
 export function today(d = new Date()) {

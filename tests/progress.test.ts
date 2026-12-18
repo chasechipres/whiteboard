@@ -4,10 +4,13 @@ import {
   CLEAN_BONUS,
   HINT_COST,
   PART_XP,
+  PROGRESS_KEY,
   levelFor,
+  loadProgress,
   partXp,
   problemProgress,
   today,
+  saveProgress,
   touchStreak,
   weakTopics,
   type Progress,
@@ -103,5 +106,44 @@ describe("weakTopics", () => {
       intervals: { attempts: 2, hints: 2, solved: 2 },
     };
     assert.deepEqual(weakTopics(p).map((t) => t.topic), ["graphs", "intervals", "hashing"]);
+  });
+});
+
+describe("saved progress", () => {
+  function fakeWindow(start: Record<string, string>) {
+    const store = new Map(Object.entries(start));
+    const events: string[] = [];
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+        removeItem: (k: string) => void store.delete(k),
+      },
+      dispatchEvent: (e: Event) => (events.push(e.type), true),
+    };
+    return { store, events };
+  }
+
+  it("still loads progress saved under the old prep-coach key, then moves it", () => {
+    const { store } = fakeWindow({ "prep-coach-progress-v1": JSON.stringify({ xp: 120, streak: 3 }) });
+    try {
+      const p = loadProgress();
+      assert.equal(p.xp, 120);
+      assert.equal(p.streak, 3);
+      saveProgress(p);
+      assert.equal(JSON.parse(store.get(PROGRESS_KEY)!).xp, 120);
+      assert.equal(store.has("prep-coach-progress-v1"), false);
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
+  });
+
+  it("prefers the new key when both are present", () => {
+    fakeWindow({ [PROGRESS_KEY]: JSON.stringify({ xp: 5 }), "prep-coach-progress-v1": JSON.stringify({ xp: 99 }) });
+    try {
+      assert.equal(loadProgress().xp, 5);
+    } finally {
+      delete (globalThis as { window?: unknown }).window;
+    }
   });
 });

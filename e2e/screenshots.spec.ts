@@ -28,7 +28,7 @@ async function seedProgress(page: Page) {
         "recent-cache": { partsDone: 2, hintLevels: [1, 0, 0], xpEarned: 36 },
       },
     };
-    if (!localStorage.getItem("prep-coach-progress-v1")) localStorage.setItem("prep-coach-progress-v1", JSON.stringify(progress));
+    if (!localStorage.getItem("whiteboard-progress-v1")) localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
   });
 }
 

@@ -1,16 +1,16 @@
 "use client";
 import { useEffect, useState } from "react";
-import { levelFor, loadProgress, type Progress } from "@/lib/progress.ts";
+import { PROGRESS_EVENT, levelFor, loadProgress, type Progress } from "@/lib/progress.ts";
 
 export function useProgress() {
   const [p, setP] = useState<Progress | null>(null);
   useEffect(() => {
     const read = () => setP(loadProgress());
     read();
-    window.addEventListener("prep-coach-progress", read);
+    window.addEventListener(PROGRESS_EVENT, read);
     window.addEventListener("storage", read);
     return () => {
-      window.removeEventListener("prep-coach-progress", read);
+      window.removeEventListener(PROGRESS_EVENT, read);
       window.removeEventListener("storage", read);
     };
   }, []);
