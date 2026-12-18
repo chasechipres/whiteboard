@@ -1,27 +1,21 @@
 {
   "android-small home": {
-    "scrollWidth": 467,
-    "innerWidth": 467,
+    "screenWidth": 360,
+    "pageWidth": 360,
     "wide": [],
     "small": [
-      "a.brand \"Whiteboard\" 154x30",
-      "a \"How it works\" 100x16",
-      "a.btn.primary \"Start: Matching Orders\" 244x41"
+      "a.brand \"Whiteboard\" 142x30",
+      "a \"How it works\" 94x27"
     ]
   },
   "android-small problem": {
-    "scrollWidth": 443,
-    "innerWidth": 443,
+    "screenWidth": 360,
+    "pageWidth": 360,
     "wide": [],
     "small": [
-      "a.brand \"Whiteboard\" 154x30",
-      "a \"How it works\" 100x16",
-      "a.muted.small \"← All problems\" 106x16",
-      "button.btn.small \"Interview mode\" 139x29",
-      "button.btn \"Hint: Nudge (−4 XP)\" 286x41",
-      "button.btn.small.ghost \"Reset\" 66x29",
-      "button.on \"Tests\" 59x31",
-      "button \"Output\" 74x31"
+      "a.brand \"Whiteboard\" 142x30",
+      "a \"How it works\" 94x27",
+      "a.muted.small \"← All problems\" 106x40"
     ]
   }
 }
