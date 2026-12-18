@@ -4,7 +4,6 @@
     "pageWidth": 360,
     "wide": [],
     "small": [
-      "a.brand \"Whiteboard\" 142x30",
       "a \"How it works\" 94x27"
     ]
   },
@@ -13,9 +12,7 @@
     "pageWidth": 360,
     "wide": [],
     "small": [
-      "a.brand \"Whiteboard\" 142x30",
-      "a \"How it works\" 94x27",
-      "a.muted.small \"← All problems\" 106x40"
+      "a \"How it works\" 94x27"
     ]
   }
 }
