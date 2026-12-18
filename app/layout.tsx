@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import Link from "next/link";
 import { Mascot } from "@/components/Mascot.tsx";
 import { StatsBar } from "@/components/StatsBar.tsx";
 import { DEMO, REPO_URL } from "@/lib/site.ts";
 import "./globals.css";
+
+// Self-hosted at build time, so the static demo makes no requests to Google.
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Whiteboard",
@@ -12,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
       <body>
         <header className="topbar">
           <Link href="/" className="brand">
