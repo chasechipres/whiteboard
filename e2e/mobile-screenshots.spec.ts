@@ -1,5 +1,7 @@
-// Phone-sized pictures of every screen of the built demo, written to docs/screenshots/mobile/, plus a report of
-// anything wider than the screen and any tap target under 44px. Part of `npm run screenshots`.
+// Phone-sized pictures of every screen of the built demo, written to docs/screenshots/mobile/, plus a report per
+// phone (*-report.json) of anything wider than the screen and any tap target under 44px. Part of
+// `npm run screenshots`. A phone browser widens the page to fit what overflows, so the report compares against
+// the phone's own width, not window.innerWidth.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -43,9 +45,8 @@ async function open(browser: Browser, phone: (typeof phones)[number]) {
 }
 
 /** What sticks out past the screen's right edge, and visible tap targets smaller than 44px. */
-async function measure(page: Page) {
-  return page.evaluate(() => {
-    const vw = window.innerWidth;
+async function measure(page: Page, vw: number) {
+  return page.evaluate((vw) => {
     const label = (el: Element) =>
       `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : ""} "${(el.textContent ?? "").trim().slice(0, 30)}"`;
     const wide: string[] = [];
@@ -58,8 +59,8 @@ async function measure(page: Page) {
       const r = el.getBoundingClientRect();
       if (r.width && r.height && (r.height < 44 || r.width < 44)) small.push(`${label(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
-    return { scrollWidth: document.documentElement.scrollWidth, innerWidth: vw, wide: wide.slice(0, 20), small };
-  });
+    return { screenWidth: vw, pageWidth: document.documentElement.scrollWidth, wide: wide.slice(0, 20), small };
+  }, vw);
 }
 
 for (const phone of phones) {
@@ -73,12 +74,12 @@ for (const phone of phones) {
     await expect(page.locator(".replay-card")).toHaveCount(3);
     await shot("home");
     await shot("home-full", true);
-    report[`${phone.name} home`] = await measure(page);
+    report[`${phone.name} home`] = await measure(page, phone.width);
 
     await page.goto("practice/work-queue/");
     await expect(page.getByText("Python ready")).toBeVisible({ timeout: 60_000 });
     await shot("problem");
-    report[`${phone.name} problem`] = await measure(page);
+    report[`${phone.name} problem`] = await measure(page, phone.width);
     await page.getByRole("button", { name: /Hint: Nudge/ }).click();
     await expect(page.locator(".bubble")).toHaveCount(1);
     await page.locator(".work-pane").scrollIntoViewIfNeeded();
@@ -90,7 +91,7 @@ for (const phone of phones) {
       await expect(page.locator(".bubble")).toHaveCount(2, { timeout: 90_000 });
       await shot("replay");
       await shot("replay-full", true);
-      report[`${phone.name} replay`] = await measure(page);
+      report[`${phone.name} replay`] = await measure(page, phone.width);
     }
     writeFileSync(join(out, `${phone.name}-report.json`), JSON.stringify(report, null, 2));
     await context.close();

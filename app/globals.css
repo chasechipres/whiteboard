@@ -160,5 +160,36 @@ body:has(.demo-banner) { --banner-h: 36px; }
 
 @media (max-width: 860px) {
   .pad { grid-template-columns: 1fr; height: auto; }
-  .work-pane { height: 85vh; }
+  .work-pane { height: 85vh; height: 85svh; }
+  .editor-head { flex-wrap: wrap; row-gap: 6px; }
+  .editor-head .lang, .editor-head .muted, .replay-pill { white-space: nowrap; }
+}
+
+/* Phones: everything fits the screen's width, and taps land on 44px targets. */
+@media (max-width: 600px) {
+  .topbar { padding: 8px 12px; gap: 8px; }
+  .brand { font-size: 1rem; gap: 6px; flex-shrink: 0; }
+  .stats { gap: 5px; min-width: 0; }
+  .chip { padding: 3px 8px; font-size: 0.78rem; white-space: nowrap; }
+  .chip .bar, .chip .unit { display: none; }
+  .demo-banner { padding: 6px 12px; font-size: 0.8rem; }
+  .demo-banner a { display: inline-block; padding: 6px 0; }
+  .home { padding: 16px 14px 48px; }
+  .hero { flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; }
+  .hero > div { flex: none; }
+  .hero .btn { display: block; white-space: normal; width: 100%; text-align: center; margin-top: 4px; }
+  .prompt-pane { padding: 12px 14px 28px; border-right: none; }
+  .pane-head > a { padding: 12px 0; }
+  .kbd { display: none; }
+  .btn, .tabs button { min-height: 44px; }
+}
+@media (max-width: 340px) {
+  .brand span { display: none; }
+}
+@media (max-width: 860px) and (pointer: coarse) {
+  .btn, .tabs button { min-height: 44px; }
+}
+/* Phones turned sideways: the top bar scrolls away so the editor gets the height. */
+@media (max-height: 500px) and (max-width: 960px) {
+  .topbar { position: static; }
 }

@@ -24,7 +24,7 @@ export function StatsBar() {
   return (
     <div className="stats" aria-label="Your progress">
       <span className="chip streak" title="Days in a row with at least one part solved (one free miss a week)">
-        🔥 {p.streak} day{p.streak === 1 ? "" : "s"}
+        🔥 {p.streak}<span className="unit"> day{p.streak === 1 ? "" : "s"}</span>
       </span>
       <span className="chip" title={`${lv.into} of ${lv.next} XP to the next level`}>
         Level {lv.level}
