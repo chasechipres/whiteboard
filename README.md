@@ -47,7 +47,7 @@ On a phone:
 - **Interview mode:** hides the coach and starts a 45-minute timer.
 - **Replays:** three problems have a short replay you can watch from the home page or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
 - **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree that counts the parts you've solved in each topic and highlights topics where you needed hints. It's all stored in your browser's localStorage, and progress saved while the app was called prep-coach still loads.
-- **Look:** a clean, modern take on indigo, coral and sand: hairline borders, soft shadows, a frosted top bar, Inter for text and JetBrains Mono for code (both self-hosted at build time, so the demo makes no font requests), with Dart the paper airplane as the mascot and favicon and a matching dark theme in the editor.
+- **Look:** a clean, modern take on indigo, coral and sand: hairline borders, soft shadows, a frosted top bar, Inter for text and JetBrains Mono for code (both self-hosted at build time, so the demo makes no font requests), with Dart the paper airplane as the mascot and favicon and a matching dark theme in the editor. [DESIGN.md](DESIGN.md) has the colors, type, components and wording to follow when adding a screen.
 - **Works on phones:** the pages fit a phone's width (on the narrowest phones the top bar shows just the streak and XP), buttons are at least 44px tall to tap, and on a narrow screen the problem, coach and editor stack in one column. A replay scrolls to whatever it's typing in or the hint it just gave, so it can be watched on a phone.
 
 ## How live hints work (your Claude plan, no API key)
@@ -137,5 +137,6 @@ Changes go through a branch and a squash-merged pull request, with no Claude att
 | `lib/replays/` | Replays: the scripted ones, recorded ones and the typing animation |
 | `e2e/` | Playwright checks for the static demo |
 | `scripts/serve-demo.mjs` | Serves `out/` locally the way GitHub Pages does |
+| `DESIGN.md` | How the app looks and talks, and what isn't settled yet |
 | `.githooks/`, `.github/workflows/` | Commit hooks, CI checks and the Pages deploy |
 | `.claude/` | Claude Code settings and hooks for this repo |

@@ -30,6 +30,8 @@ npm run test:e2e         # Playwright clicks through the built demo
   sign-in for other people; a public version uses written hints and an optional API key kept in the browser.
 - The look is original: indigo, coral and sand with Dart the paper airplane. Nothing that reads as Duolingo
   or CoderPad (no owl, their green, names or logos).
+- Read [DESIGN.md](DESIGN.md) before changing anything people see (styles, components, wording) and follow it. When
+  the look changes, update it in the same commit.
 
 ## Changing this repo
 
