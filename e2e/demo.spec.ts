@@ -55,3 +55,18 @@ test("a replay types an attempt, runs the tests and ends on a pass", async ({ pa
   await expect(page.getByRole("button", { name: /Run tests/ })).toBeVisible();
   await expect(page.locator(".bubble")).toHaveCount(0);
 });
+
+test("a failing run keeps the problem page inside the window", async ({ page }) => {
+  // Five tests that all fail, in a window short enough that the list doesn't fit the console.
+  await page.setViewportSize({ width: 1440, height: 810 });
+  const problem = getProblem("merge-windows")!;
+  await openWithCode(page, problem.id, problem.starter);
+  await page.getByRole("button", { name: /Run tests/ }).click();
+  await expect(page.locator(".result.fail")).toHaveCount(5);
+  const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(pageHeight, "page is taller than the window").toBeLessThanOrEqual(810);
+  await expect(page.locator(".console")).toBeInViewport({ ratio: 1 });
+  // The last result is still reachable, by scrolling the console.
+  await page.locator(".result").last().scrollIntoViewIfNeeded();
+  await expect(page.locator(".result").last()).toBeInViewport({ ratio: 1 });
+});

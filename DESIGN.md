@@ -56,7 +56,8 @@ There is no spacing scale in the code. Reuse these before adding a new number.
 - **Home:** 1040px max, padding 32px 24px 72px. Sections start 36px apart. Card grid
   `repeat(auto-fill, minmax(280px, 1fr))` with a 14px gap; skill tree gap 8px.
 - **Problem page:** problem and coach on the left (38%, at least 320px, scrolls on its own), work area on the right:
-  header, editor, then console at 34% of the height. It fills the window under the top bar.
+  header, editor, then console at 34% of the height. It fills the window under the top bar, and a long
+  list of tests scrolls inside the console instead of making the page taller.
 - **Inside things:** cards 18px, hero 30px 32px, parts 12px 14px, coach 16px, bubbles 10px 13px.
 - **Radius:** 999px for chips, pills, topics and the toast; `--radius` 14px for cards; 16px coach; 12px parts and
   the hero button; 10px buttons and notices; 9px small buttons; 8px tabs, test rows and focus.
@@ -136,6 +137,4 @@ either version further.
 | Light only, though the editor is dark | Stay light until a full dark palette is worth the upkeep |
 
 **Known gaps:**
-- On a desktop window about 810px tall, a problem with five tests makes the page taller than the window, and failing
-  runs stretch it further until the console is off screen. It should stay the window's height.
 - The "How it works" link in the demo notice is about 32px tall on phones, under the 44px the buttons get.

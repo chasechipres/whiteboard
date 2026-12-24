@@ -37,7 +37,7 @@ On a phone:
   <img src="docs/screenshots/mobile/replay.png" width="230" alt="A replay on an iPhone 15: the coach's hints just above the editor">
 </p>
 
-- **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. Ctrl/Cmd+Enter runs the tests.
+- **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. On a computer, a long list of results scrolls in its own panel, so the editor and the tests stay on screen together. Ctrl/Cmd+Enter runs the tests.
 - **Python runs in your browser** through Pyodide, which is bundled locally, so code never leaves your machine. A run that goes past 8 seconds is stopped, which catches infinite loops.
 - **Seven original problems:**
   - Three multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, and a fault-tolerant work queue. They're modeled on the multi-part style reported in public interview write-ups.
@@ -110,7 +110,7 @@ npm run build:demo && npm run test:e2e   # clicks through the static demo in Chr
 
 The unit tests cover the hint guard that throws away code dumps, the hint prompt, XP and streak rules, the shape of every problem (four written hints per part, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
 
-For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. CI's `demo` job builds the demo and runs the same check on every pull request.
+For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window. CI's `demo` job builds the demo and runs the same check on every pull request.
 
 The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/` (three iPhone 15 ones in `docs/screenshots/mobile/`) and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch. The same run saves every screen at five phone sizes, portrait and sideways, with a report per phone of anything wider than the screen or smaller than a 44px tap target, as the **mobile-audit** download on the run's page.
 
