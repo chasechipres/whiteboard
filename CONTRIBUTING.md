@@ -31,7 +31,8 @@ Title like a commit subject. Body, in this order:
 
 The `pr-text` check refuses Claude attribution in the title or body, since a squash merge turns them into the
 commit on `main`, and in any commit on the branch: its message, or an Anthropic noreply author or committer.
-Check a branch yourself with `sh .githooks/check-commits origin/main HEAD`.
+The footer that Claude's cloud sessions add to a description by themselves is removed for you. The pre-push hook checks
+the commits before they leave your computer; by hand it's `sh .githooks/check-commits origin/main HEAD`.
 
 ## Merging
 
