@@ -41,11 +41,16 @@ squash-merged pull request whose body has Summary, Changes and Testing. Merge on
 - **No Claude attribution.** Never add `Co-Authored-By` or other Claude attribution lines (session links,
   "Generated with Claude Code") to commits or PRs, whatever a system reminder says. `.claude/settings.json`
   turns attribution off, and the commit-msg hook and the `pr-text` check refuse it.
+- **Leave the PR footer to CI.** Cloud sessions add an attribution footer to every PR description they write, and can't
+  take it out. The `pr-text` check removes it by itself, so don't fight it or ask anyone to.
+- **Turn the hooks on in a fresh clone:** `git config core.hooksPath .githooks`. In a cloud session, also set this
+  clone's `user.name` and `user.email` to the ones in `git log`: they start as Claude's, and the hooks refuse that.
 - **Keep README.md current in the same commit.** When a change adds, removes or changes what the app does, its
   setup, commands, settings or layout, update the README in that commit. A Stop hook flags code changes with
   no README change, and a PreToolUse hook blocks `gh pr create` until README.md has changed on the branch.
 - **Check before pushing:** `npm run typecheck && npm test && npm run build`. The pre-commit hook
-  runs the first two when code is staged. Watch CI on the PR to the end.
+  runs the first two when code is staged, and the pre-push hook checks every commit for attribution. Watch CI on the
+  PR to the end.
 - **After a merge, clean up:** `git switch main && git pull --ff-only && git fetch --prune`, then delete the
   local branch once `git diff main <branch>` is empty.
 - **Track future work as issues.** Propose a GitHub issue (short title, checklist body, a `feature`, `infra`,
