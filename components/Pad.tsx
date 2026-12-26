@@ -573,7 +573,7 @@ export function Pad({ problem }: { problem: Problem }) {
           </div>
         </div>
         {session && !interview && !replay && (
-          <InterviewSummary interview={session} parts={problem.parts} onClose={() => setSession(null)} ref={summary} />
+          <InterviewSummary interview={session} parts={problem.parts} onClose={() => setSession(null)} cardRef={summary} />
         )}
         <h1>{problem.title}</h1>
         <p className="muted small">
