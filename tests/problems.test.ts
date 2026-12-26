@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { givesAwayTooMuch } from "../lib/coach.ts";
 import { PROBLEMS, getProblem } from "../lib/problems/index.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -40,6 +41,14 @@ describe("problem set", () => {
           assert.equal(new Set(names).size, names.length);
           assert.equal(part.hints.length, 4);
           for (const h of part.hints) assert.ok(h.trim().length > 10);
+        });
+
+        it(`part ${i + 1}'s Plan hint is one next step, not the recipe`, () => {
+          const plan = part.hints[2];
+          assert.ok(plan.split(/[.!?](?=\s|$)/).filter((s) => s.trim()).length <= 2, "more than two sentences");
+          assert.ok(plan.split(/\s+/).length <= 35, "more than 35 words");
+          const reference = readFileSync(join(root, "solutions", `${p.id}.py`), "utf8");
+          assert.equal(givesAwayTooMuch(plan, { problem: p, part: i, level: 3, code: p.starter, reference }), false);
         });
       });
     });

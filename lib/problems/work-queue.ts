@@ -45,7 +45,7 @@ export const problem: Problem = {
       hints: [
         "What structure gives you 'oldest first' cheaply, and how will you remember what's in progress?",
         "A deque for waiting jobs and a set or dict for jobs in progress.",
-        "submit appends to the deque. take pops from the left (None if empty) and records the job as in progress. complete removes it from in progress and returns whether it was there.",
+        "Write take first: hand out the oldest waiting job, and note that it's in progress before you return it. What would complete need to check?",
         "list.pop(0) is O(n); use collections.deque.popleft. Make sure complete returns False for a job that already finished.",
       ],
     },
@@ -61,7 +61,7 @@ export const problem: Problem = {
       hints: [
         "When a worker goes silent, who notices, and when?",
         "Store each in-progress job's lease deadline and sweep expired leases before you answer take() or pending_count().",
-        "Keep in_progress as a dict job -> deadline. Add a _reclaim() that finds jobs with clock() >= deadline, removes them, and appendleft()s them back. Call it at the start of take, pending_count and complete.",
+        "Write one helper that finds jobs whose lease has run out and puts them back at the front of the line. Then work out which methods should call it first.",
         "If several leases expire together, put them back so the earliest-taken job ends up first: reclaim in deadline order and appendleft in reverse.",
       ],
     },
@@ -77,7 +77,7 @@ export const problem: Problem = {
       hints: [
         "What extra fact about each job do you need to decide between retrying and giving up?",
         "Count attempts per job id, and branch at the moment a lease expires.",
-        "Increment attempts[job] in take. In _reclaim, if attempts[job] >= max_attempts, append to dead list; otherwise appendleft back to waiting.",
+        "Find the place where an expired job goes back in line. What should you check about the job there before you decide where it goes?",
         "Count the attempt when the job is taken, not when it expires, and compare with >= so a job with max_attempts=1 dies after its first expired lease.",
       ],
     },

@@ -53,6 +53,12 @@ export type HintRequest = {
   level: HintLevel;
   code: string;
   results: TestResult[];
+  /** The error that stopped the code before any test ran, like a syntax error. */
+  compileError?: string;
+  /** The run was stopped at the time limit, so results holds only the tests that finished. */
+  timedOut?: boolean;
+  /** Hints already shown for this part, oldest first, so the coach doesn't repeat itself. */
+  earlierHints?: string[];
   trigger: "button" | "repeat-fail" | "idle";
 };
 

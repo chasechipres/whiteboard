@@ -27,7 +27,7 @@ export const problem: Problem = {
       hints: [
         "Would the problem get easier if the windows were in a particular order?",
         "Sort by start time; then each window can only overlap the last merged window.",
-        "Sort. Start a result list. For each window, if its start is at or before the last merged end, extend that end to the larger of the two; otherwise append it.",
+        "Go through the sorted windows and compare each one with the last window you merged. When the two overlap, work out which end the merged window should keep.",
         "Use max() when extending: a window fully inside the previous one must not shrink its end.",
       ],
     },

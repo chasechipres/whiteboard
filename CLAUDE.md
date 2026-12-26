@@ -25,7 +25,8 @@ npm run test:e2e         # Playwright clicks through the built demo
 - Reference solutions are read only by the server. Never import `solutions/` into client code.
 - Anything the browser loads by path (fetch, Worker, importScripts) goes through `withBase` in `lib/site.ts`
   or works out the base path itself, so the demo still works under `/whiteboard` on GitHub Pages.
-- Hints teach, never solve: keep `COACH_SYSTEM_PROMPT` and `guardHint` in `lib/coach.ts` strict.
+- Hints teach, never solve: keep `COACH_SYSTEM_PROMPT` and `guardHint` in `lib/coach.ts` strict. A written Plan hint
+  is the next step in at most two sentences, never the whole approach; a unit test checks it.
 - The hint route runs Claude Code with the user's sign-in, so it stays on 127.0.0.1. Never add claude.ai
   sign-in for other people; a public version uses written hints and an optional API key kept in the browser.
 - The look is original: indigo, coral and sand with Dart the paper airplane. Nothing that reads as Duolingo

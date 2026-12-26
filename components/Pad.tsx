@@ -38,6 +38,9 @@ type CoachMsg = {
   replay?: boolean;
 };
 
+/** What the coach is told about the last run. */
+type RunOutcome = { results: TestResult[]; compileError: string | null; timedOut: boolean };
+
 type CoachStatus = { source: "claude-code" | "written"; detail: string };
 
 const IDLE_MS = 90_000;
@@ -68,9 +71,12 @@ export function Pad({ problem }: { problem: Problem }) {
   const [compileError, setCompileError] = useState<string | null>(null);
   const [stdout, setStdout] = useState("");
   const [runNote, setRunNote] = useState<string | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
   const [running, setRunning] = useState(false);
   const [tab, setTab] = useState<"tests" | "console">("tests");
   const [coach, setCoach] = useState<CoachMsg[]>([]);
+  const coachRef = useRef(coach);
+  coachRef.current = coach;
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<CoachStatus | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -163,9 +169,19 @@ export function Pad({ problem }: { problem: Problem }) {
   );
 
   const requestHint = useCallback(
-    async (level: HintLevel, trigger: HintRequest["trigger"], latest: TestResult[]) => {
+    async (level: HintLevel, trigger: HintRequest["trigger"], latest: RunOutcome) => {
       setAsking(true);
-      const req: HintRequest = { problemId: problem.id, part: unlocked, level, code: codeRef.current, results: latest, trigger };
+      const req: HintRequest = {
+        problemId: problem.id,
+        part: unlocked,
+        level,
+        code: codeRef.current,
+        results: latest.results,
+        compileError: latest.compileError ?? undefined,
+        timedOut: latest.timedOut,
+        earlierHints: coachRef.current.filter((m) => m.part === unlocked && !m.replay).map((m) => m.text),
+        trigger,
+      };
       const written: HintResponse = { hint: problem.parts[unlocked].hints[level - 1], level, source: "written" };
       let res: HintResponse;
       if (DEMO) {
@@ -193,7 +209,7 @@ export function Pad({ problem }: { problem: Problem }) {
   );
 
   const autoNudge = useCallback(
-    (trigger: "repeat-fail" | "idle", latest: TestResult[]) => {
+    (trigger: "repeat-fail" | "idle", latest: RunOutcome) => {
       if (interview || replaying.current || hintLevels[unlocked] > 0) return;
       const key = `${unlocked}:${trigger}`;
       if (autoUsed.current.has(key)) return;
@@ -206,11 +222,11 @@ export function Pad({ problem }: { problem: Problem }) {
   // Idle trigger: 90 seconds with no edits while the current part is failing.
   useEffect(() => {
     const t = setInterval(() => {
-      const failing = results.some((r) => r.part === unlocked && !r.passed) || !!compileError;
-      if (failing && !running && !asking && Date.now() - lastEdit.current > IDLE_MS) autoNudge("idle", results);
+      const failing = results.some((r) => r.part === unlocked && !r.passed) || !!compileError || timedOut;
+      if (failing && !running && !asking && Date.now() - lastEdit.current > IDLE_MS) autoNudge("idle", { results, compileError, timedOut });
     }, 5000);
     return () => clearInterval(t);
-  }, [results, compileError, unlocked, running, asking, autoNudge]);
+  }, [results, compileError, timedOut, unlocked, running, asking, autoNudge]);
 
   const recordPass = useCallback(
     (partIdx: number) => {
@@ -249,12 +265,13 @@ export function Pad({ problem }: { problem: Problem }) {
     setRunning(true);
     setResults([]);
     setCompileError(null);
+    setTimedOut(false);
     setStdout("");
     setRunNote(null);
     setTab("tests");
     const collected: TestResult[] = [];
     let compile: string | null = null;
-    let timedOut = false;
+    let stopped = false;
     await runner.current.run(codeRef.current, tests, (e) => {
       if (e.type === "test") {
         collected.push(e.result);
@@ -264,14 +281,15 @@ export function Pad({ problem }: { problem: Problem }) {
         setCompileError(e.error);
       } else if (e.type === "stdout") setStdout(e.text);
       else if (e.type === "timeout") {
-        timedOut = true;
+        stopped = true;
+        setTimedOut(true);
         setRunNote(`Stopped after ${e.seconds} seconds. Look for an infinite loop or an approach that's too slow for the big test.`);
       } else if (e.type === "fatal") setRunNote(e.error);
     });
     setRunning(false);
 
     const currentTests = tests.filter((t) => t.part === unlocked);
-    const currentPassed = !compile && !timedOut && currentTests.every((t) => collected.find((r) => r.name === t.name && r.part === t.part)?.passed);
+    const currentPassed = !compile && !stopped && currentTests.every((t) => collected.find((r) => r.name === t.name && r.part === t.part)?.passed);
     const earlierBroken = collected.some((r) => r.part < unlocked && !r.passed);
 
     if (currentPassed && !earlierBroken) {
@@ -293,8 +311,8 @@ export function Pad({ problem }: { problem: Problem }) {
     }
 
     // Repeat-fail trigger: the same first failure twice in a row.
-    const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (timedOut ? "timeout" : null);
-    if (firstFail && firstFail === lastFailing.current) autoNudge("repeat-fail", collected);
+    const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (stopped ? "timeout" : null);
+    if (firstFail && firstFail === lastFailing.current) autoNudge("repeat-fail", { results: collected, compileError: compile, timedOut: stopped });
     lastFailing.current = firstFail;
   }, [running, tests, unlocked, problem, recordPass, autoNudge, record, recordCode]);
 
@@ -311,6 +329,7 @@ export function Pad({ problem }: { problem: Problem }) {
       setCoach((c) => c.filter((m) => !m.replay));
       setResults([]);
       setCompileError(null);
+      setTimedOut(false);
       setRunNote(null);
       let current = problem.starter;
       codeRef.current = current;
@@ -351,6 +370,7 @@ export function Pad({ problem }: { problem: Problem }) {
     setCoach((c) => c.filter((m) => !m.replay));
     setResults([]);
     setCompileError(null);
+    setTimedOut(false);
     setRunNote(null);
     setStdout("");
     const saved = problemProgress(loadProgress(), problem.id, problem.parts.length).code;
@@ -400,7 +420,7 @@ export function Pad({ problem }: { problem: Problem }) {
     p.problems[problem.id] = pp;
     saveProgress(p);
     setHintLevels([...pp.hintLevels]);
-    void requestHint(next, "button", results);
+    void requestHint(next, "button", { results, compileError, timedOut });
   };
 
   // A dark editor theme in the app's own ink, indigo and coral.
