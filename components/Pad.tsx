@@ -95,6 +95,8 @@ export function Pad({ problem }: { problem: Problem }) {
   // A replay drives the editor and the tests; while it plays, nothing is saved and no XP is earned.
   const replaying = useRef(false);
   const replayToken = useRef(0);
+  // Ends when the page is left, so a live hint nobody will read stops using the Claude plan.
+  const leaving = useRef<AbortController | null>(null);
   const workPane = useRef<HTMLElement>(null);
   // Recording (local only, ?record in the URL): code snapshots, runs and hints, saved as a replay file.
   const recorder = useRef<{ last: number; code: string; steps: ReplayStep[] } | null>(null);
@@ -144,6 +146,12 @@ export function Pad({ problem }: { problem: Problem }) {
   }, [code, recording, recordCode]);
 
   useEffect(() => {
+    const controller = new AbortController();
+    leaving.current = controller;
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
     const r = new PyRunner();
     r.onReady = () => setPyReady(true);
     runner.current = r;
@@ -171,6 +179,7 @@ export function Pad({ problem }: { problem: Problem }) {
   const requestHint = useCallback(
     async (level: HintLevel, trigger: HintRequest["trigger"], latest: RunOutcome) => {
       setAsking(true);
+      const signal = leaving.current?.signal;
       const req: HintRequest = {
         problemId: problem.id,
         part: unlocked,
@@ -194,10 +203,12 @@ export function Pad({ problem }: { problem: Problem }) {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify(req),
+            signal,
           });
           if (!r.ok) throw new Error(String(r.status));
           res = await r.json();
         } catch {
+          if (signal?.aborted) return;
           res = written;
         }
       }

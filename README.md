@@ -54,11 +54,12 @@ On a phone:
 
 When [Claude Code](https://claude.com/claude-code) is installed and signed in on the same computer, the app's local server asks it for each hint with `claude -p`. That uses your Claude plan, not an API key.
 
-- The server checks for Claude Code on startup. The coach panel says which hint source is active.
+- The server checks for Claude Code when a page asks for the coach, and again every few minutes, so installing it later works without a restart. The coach panel says which hint source is active.
 - The call runs with no tools, no MCP servers and no saved session. It also removes `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from the child process, so it can't fall back to API billing by accident.
 - The prompt includes your code, how the last run went (failing tests, an error that stopped the code, or the time limit), the hints you already have and the written ladder up to the step you asked for, with instructions to give one hint at that step and never the solution. The reference solution goes along only for Plan and Fix. Your code and the run's output are marked as data, so a comment in the code can't give the coach orders.
 - Each reply is checked before you see it. One that looks like a code dump, uses lines or library names from the reference solution, or spells out the whole recipe is thrown away and replaced with the written hint. The check can't catch every way to describe an answer in plain words, so the prompt's rules do most of the work.
-- If Claude Code isn't installed, hits a usage limit or errors, you get the written hint for that step instead, with a short note.
+- Live hints are only for the app's own page on this computer: a request from another site, or one that isn't to localhost, is refused. Hints are written one at a time, at most two wait their turn and at most 12 start in a minute. Leaving the page stops the hint it asked for.
+- If Claude Code isn't installed, hits a usage limit, takes over a minute or errors, you get the written hint for that step instead, with a short note.
 
 Settings go in `.env.local` (see `.env.example`):
 
@@ -109,7 +110,7 @@ npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright), on desktop and a 360px phone
 ```
 
-The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, XP and streak rules, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
+The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), XP and streak rules, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
 
 For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window. CI's `demo` job builds the demo and runs the same check on every pull request.
 
