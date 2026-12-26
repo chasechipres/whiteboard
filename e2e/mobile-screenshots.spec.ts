@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { playToTimesUp } from "./interview.ts";
 
 const docs = join(import.meta.dirname, "..", "docs", "screenshots", "mobile");
 const out = join(import.meta.dirname, "..", "test-results", "mobile-audit");
@@ -74,7 +75,7 @@ for (const phone of phones) {
     const report: Record<string, unknown> = {};
     const shot = async (screen: string, fullPage = false) => {
       await page.screenshot({ path: join(out, `${phone.name}-${screen}.png`), fullPage });
-      if (phone.name === forReadme && !fullPage && screen !== "editor") await page.screenshot({ path: join(docs, `${screen}.png`) });
+      if (phone.name === forReadme && !fullPage && screen !== "editor" && screen !== "interview") await page.screenshot({ path: join(docs, `${screen}.png`) });
     };
 
     await page.goto("");
@@ -100,7 +101,18 @@ for (const phone of phones) {
       await shot("replay-full", true);
       report[`${phone.name} replay`] = await measure(page, phone.width);
     }
+    await playToTimesUp(page);
+    await page.waitForTimeout(800); // the scroll to the summary
+    await shot("interview");
+    report[`${phone.name} interview`] = await measure(page, phone.width);
     writeFileSync(join(out, `${phone.name}-report.json`), JSON.stringify(report, null, 2));
     await context.close();
   });
 }
+
+// The interview summary on a computer, for comparison. Not in the README.
+test("interview summary on desktop", async ({ page }) => {
+  await playToTimesUp(page);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(out, "desktop-interview.png") });
+});
