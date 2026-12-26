@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, it } from "node:test";
-import { answerHint, parseHintRequest, type HintDeps } from "../lib/hintHandler.ts";
+import { answerHint, fromThisApp, parseHintRequest, type HintDeps } from "../lib/hintHandler.ts";
 import { getProblem } from "../lib/problems/index.ts";
 
 const problem = getProblem("merge-windows")!;
@@ -87,5 +87,24 @@ describe("answerHint", () => {
     const res = await answerHint(problem, req, deps({ ask: async () => ({ ok: true, text: "Start with `merged = sorted(windows)`." }) }));
     assert.equal(res.hint, problem.parts[0].hints[0]);
     assert.match(res.note ?? "", /gave away too much/);
+  });
+});
+
+describe("fromThisApp", () => {
+  const from = (h: Record<string, string>) => fromThisApp(new Headers(h));
+
+  it("accepts the app's own page on this computer", () => {
+    assert.ok(from({ host: "127.0.0.1:3000", origin: "http://127.0.0.1:3000" }));
+    assert.ok(from({ host: "localhost:3000", origin: "http://localhost:3000" }));
+    assert.ok(from({ host: "[::1]:3000" }));
+  });
+
+  it("refuses other sites and other host names", () => {
+    assert.equal(from({ host: "127.0.0.1:3000", origin: "https://example.com" }), false);
+    assert.equal(from({ host: "127.0.0.1:3000", origin: "null" }), false);
+    assert.equal(from({ host: "127.0.0.1:3000", origin: "http://127.0.0.1:8080" }), false);
+    assert.equal(from({ host: "127.0.0.1:3000", "sec-fetch-site": "cross-site" }), false);
+    assert.equal(from({ host: "example.com", origin: "http://example.com" }), false);
+    assert.equal(from({}), false);
   });
 });

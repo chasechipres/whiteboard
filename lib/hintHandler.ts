@@ -56,3 +56,17 @@ export async function answerHint(problem: Problem, req: HintRequest, deps: HintD
   if (!safe) return written("The live hint gave away too much, so this is a written hint.");
   return { hint: safe, level: req.level, source: "claude-code" };
 }
+
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+
+/**
+ * True when a request comes from this app's own page on this computer. Any site open in the browser can post to
+ * 127.0.0.1, so a live hint, which spends the user's Claude plan, checks where the request came from.
+ */
+export function fromThisApp(headers: Headers): boolean {
+  const host = headers.get("host") ?? "";
+  if (!LOCAL.test(host)) return false;
+  const origin = headers.get("origin");
+  if (origin === null) return headers.get("sec-fetch-site") !== "cross-site";
+  return URL.canParse(origin) && new URL(origin).host === host;
+}
