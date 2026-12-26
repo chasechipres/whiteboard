@@ -78,6 +78,11 @@ There is no spacing scale in the code. Reuse these before adding a new number.
 - **Coach:** Dart at 34px, "Coach", and one line saying where hints come from. Each hint is a bubble (they come back after a reload) with a square-ish
   top-left corner (4px, 14px elsewhere), a `.tiny` line naming the step and source ("Nudge · written"), then the
   hint. Its button names the next step and the price: "Hint: Concept (−4 XP)".
+- **Interview summary** (`components/InterviewSummary.tsx`): a card above the problem title when an interview ends,
+  scrolled into view and kept until it's closed. The heading says how it ended ("Time's up", "Solved with 12:05 left"),
+  then one muted line of facts and a row per part, styled like the console's: a mint ✓ and "passed at 12 min", or `·` and
+  "not passed". No red, no score. A mint border when every part passed. Its button is a plain one, since "Run tests" is
+  the main button. Ending early asks first.
 - **Console:** tabs "Tests 3/5" and "Output". Waiting tests show `·`, passing a mint ✓, failing a red ✗ in a
   red-tint row with the assertion in mono underneath.
 - **Toast:** ink pill, centered under the bar, mint check, gone after 4 seconds. For passing only. Errors stay in

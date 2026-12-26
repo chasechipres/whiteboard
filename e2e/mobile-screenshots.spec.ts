@@ -1,4 +1,4 @@
-// Phone-sized pictures of the built demo, part of `npm run screenshots`. Three iPhone 15 pictures for the README go
+// Phone-sized pictures of the built demo, part of `npm run screenshots`. Four iPhone 15 pictures for the README go
 // to docs/screenshots/mobile/. Every screen at five phone sizes, with a report per phone of anything wider than the
 // screen and any tap target under 44px, goes to test-results/mobile-audit/ (uploaded by the screenshots workflow).
 // A phone browser widens the page to fit what overflows, so the report compares against the phone's own width,
@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { playToTimesUp } from "./interview.ts";
 
 const docs = join(import.meta.dirname, "..", "docs", "screenshots", "mobile");
 const out = join(import.meta.dirname, "..", "test-results", "mobile-audit");
@@ -100,6 +101,10 @@ for (const phone of phones) {
       await shot("replay-full", true);
       report[`${phone.name} replay`] = await measure(page, phone.width);
     }
+    await playToTimesUp(page);
+    await page.waitForTimeout(800); // the scroll to the summary
+    await shot("interview");
+    report[`${phone.name} interview`] = await measure(page, phone.width);
     writeFileSync(join(out, `${phone.name}-report.json`), JSON.stringify(report, null, 2));
     await context.close();
   });

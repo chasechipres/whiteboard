@@ -2,6 +2,7 @@
 // touch screen, the narrowest common Android width). A phone browser widens the whole page to fit anything that
 // overflows, which shrinks everything, so the first check is that the page stays the screen's width.
 import { expect, test, type Page } from "@playwright/test";
+import { playToTimesUp } from "./interview.ts";
 
 const WIDTH = 360;
 
@@ -46,4 +47,12 @@ test("a replay brings the coach's hint into view", async ({ page }) => {
   await expect(page.locator(".bubble")).toHaveCount(1, { timeout: 90_000 });
   await expect(page.locator(".bubble").first()).toBeInViewport();
   await fitsTheScreen(page);
+});
+
+test("time's up brings the interview summary into view", async ({ page }) => {
+  await playToTimesUp(page);
+  await expect(page.getByRole("heading", { name: "Time's up" })).toBeInViewport();
+  await expect(page.getByRole("button", { name: "Close summary" })).toBeInViewport();
+  await fitsTheScreen(page);
+  await tallEnoughToTap(page, /Close summary/);
 });

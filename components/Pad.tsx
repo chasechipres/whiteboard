@@ -9,6 +9,8 @@ import { getReplay } from "@/lib/replays/index.ts";
 import { typingFrames } from "@/lib/replays/typing.ts";
 import type { Replay, ReplayStep } from "@/lib/replays/types.ts";
 import { Countdown } from "./Countdown.tsx";
+import { InterviewSummary } from "./InterviewSummary.tsx";
+import { INTERVIEW_MINUTES, deadlineOf, endInterview, recordRun, startInterview, summarize, type Interview } from "@/lib/interview.ts";
 import {
   CLEAN_BONUS,
   HINT_COST,
@@ -44,7 +46,11 @@ type CoachStatus = { source: "claude-code" | "written"; detail: string };
 const IDLE_MS = 90_000;
 const TYPE_MS = 28;
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
-const INTERVIEW_MINUTES = 45;
+
+function bringIntoView(el: Element) {
+  const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+}
 
 /**
  * On a phone the prompt, coach and editor stack in one column, so a replay would type and get hints off screen.
@@ -54,8 +60,7 @@ function follow(el: Element | null | undefined) {
   if (!el || !window.matchMedia("(max-width: 860px)").matches) return;
   const r = el.getBoundingClientRect();
   if (r.top >= 0 && r.bottom <= window.innerHeight) return;
-  const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  el.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
+  bringIntoView(el);
 }
 
 export function Pad({ problem }: { problem: Problem }) {
@@ -78,8 +83,10 @@ export function Pad({ problem }: { problem: Problem }) {
   const [asking, setAsking] = useState(false);
   const [status, setStatus] = useState<CoachStatus | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [interview, setInterview] = useState(false);
-  const [deadline, setDeadline] = useState<number | null>(null);
+  const [session, setSession] = useState<Interview | null>(null); // the running or just ended interview
+  const interview = !!session && session.endedAt === null;
+  const [minutesLeft, setMinutesLeft] = useState(INTERVIEW_MINUTES);
+  const summary = useRef<HTMLElement>(null);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [replayDone, setReplayDone] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -285,6 +292,7 @@ export function Pad({ problem }: { problem: Problem }) {
   const run = useCallback(async () => {
     if (!runner.current || running) return;
     const inReplay = replaying.current;
+    const runIn = interview ? session : null;
     recordCode();
     record({ wait: 0, type: "run" });
     setRunning(true);
@@ -316,6 +324,8 @@ export function Pad({ problem }: { problem: Problem }) {
     if (!inReplay && (collected.length || compile || stopped)) {
       const p = loadProgress();
       if (countAttempt(p, problem, unlocked)) saveProgress(p);
+      // A run started before the end still counts, even if it finishes after.
+      if (runIn) setSession((s) => (s?.startedAt === runIn.startedAt ? recordRun(s, problem.parts, collected, Date.now()) : s));
     }
 
     const currentTests = tests.filter((t) => t.part === unlocked);
@@ -349,7 +359,7 @@ export function Pad({ problem }: { problem: Problem }) {
     const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (stopped ? "timeout" : null);
     if (firstFail && firstFail === lastFailing.current) autoNudge("repeat-fail", { results: collected, compileError: compile, timedOut: stopped });
     lastFailing.current = firstFail;
-  }, [running, tests, unlocked, problem, recordPass, autoNudge, record, recordCode]);
+  }, [running, tests, unlocked, problem, interview, session, recordPass, autoNudge, record, recordCode]);
 
   const retryPython = () => {
     setRunNote(null);
@@ -497,15 +507,17 @@ export function Pad({ problem }: { problem: Problem }) {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => document.getElementById("run-btn")?.click());
   };
 
-  const toggleInterview = () => {
-    if (interview) {
-      setInterview(false);
-      setDeadline(null);
-    } else {
-      setInterview(true);
-      setDeadline(Date.now() + INTERVIEW_MINUTES * 60_000);
-    }
+  const stopInterview = () => {
+    setSession((s) => s && endInterview(s, Date.now()));
+    lastActive.current = Date.now(); // so the idle nudge doesn't land on top of the summary
   };
+  const toggleInterview = () => {
+    if (!interview) setSession(startInterview(problem.parts.length, coach.length + (asking ? 1 : 0), Date.now()));
+    else if (window.confirm("End the interview now and see how you did?")) stopInterview();
+  };
+  useEffect(() => {
+    if (summary.current) bringIntoView(summary.current);
+  }, [session?.endedAt]);
 
   const resetCode = () => {
     if (window.confirm("Replace your code with the starter code?")) edit(problem.starter);
@@ -513,6 +525,10 @@ export function Pad({ problem }: { problem: Problem }) {
 
   const solved = partsDone >= problem.parts.length;
   const passCount = results.filter((r) => r.passed).length;
+  // Read out by screen readers near the end of an interview and when it ends.
+  const interviewNote = interview
+    ? { 5: "5 minutes left", 1: "1 minute left" }[minutesLeft]
+    : session && `${summarize(session).title}. ${summarize(session).facts}`;
   // Read out by screen readers when a run ends, not once per test.
   const runSummary = running
     ? ""
@@ -540,12 +556,25 @@ export function Pad({ problem }: { problem: Problem }) {
               className={`btn small ${interview ? "coral" : ""}`}
               onClick={toggleInterview}
               disabled={!!replay}
-              title="Hides the coach and starts a 45 minute timer"
+              title={interview ? "Ends the interview and shows how you did" : `Hides the coach and starts a ${INTERVIEW_MINUTES} minute timer`}
             >
-              Interview mode{interview && deadline ? <> <Countdown deadline={deadline} /></> : null}
+              Interview mode{" "}
+              {interview && (
+                <Countdown
+                  key={session.startedAt}
+                  deadline={deadlineOf(session)}
+                  onMinute={(left) => {
+                    setMinutesLeft(left);
+                    if (left === 0) stopInterview();
+                  }}
+                />
+              )}
             </button>
           </div>
         </div>
+        {session && !interview && !replay && (
+          <InterviewSummary interview={session} parts={problem.parts} onClose={() => setSession(null)} cardRef={summary} />
+        )}
         <h1>{problem.title}</h1>
         <p className="muted small">
           {problem.difficulty} · {problem.topics.join(" · ")}
@@ -709,6 +738,7 @@ export function Pad({ problem }: { problem: Problem }) {
         </div>
       </section>
       <div className="sr-only" role="status">{runSummary}</div>
+      <div className="sr-only" role="status">{interviewNote}</div>
       <div className="toast-area" role="status">{toast && <div className="toast">{toast}</div>}</div>
     </main>
   );

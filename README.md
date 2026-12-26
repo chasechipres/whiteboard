@@ -29,12 +29,17 @@ Then open http://127.0.0.1:3000 and pick a problem. If [Claude Code](https://cla
 | --- | --- |
 | ![Home: today's goal, replays to watch, the skill tree and the problems](docs/screenshots/home.png) | ![A problem mid-replay: the coach's hints on the left, the code and failing tests on the right](docs/screenshots/coach.png) |
 
+When an interview ends:
+
+![Time's up: a summary above the problem with two of three parts passed, and the coach back below](docs/screenshots/interview.png)
+
 On a phone:
 
 <p>
   <img src="docs/screenshots/mobile/home.png" width="230" alt="Home on an iPhone 15: today's goal and a full-width Start button">
   <img src="docs/screenshots/mobile/problem.png" width="230" alt="A problem on an iPhone 15: the statement, with the coach and editor below it">
   <img src="docs/screenshots/mobile/replay.png" width="230" alt="A replay on an iPhone 15: the coach's hints just above the editor">
+  <img src="docs/screenshots/mobile/interview.png" width="230" alt="Time's up on an iPhone 15: a summary of the interview above the problem">
 </p>
 
 - **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. On a computer, a long list of results scrolls in its own panel, so the editor and the tests stay on screen together. Ctrl/Cmd+Enter runs the tests.
@@ -44,7 +49,7 @@ On a phone:
   - Four pattern drills: hashing, sliding window, BFS on a grid, and merging intervals.
   - All statements are written for this app. Nothing is copied from LeetCode.
 - **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). Plan is the next step only, never the whole approach, and Fix points at what's wrong or, if nothing is wrong yet, at what's missing or too slow. The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. Each free nudge comes once per part. After one, the Hint button moves on to the next step instead of repeating it. Hints you've seen are still there after a reload.
-- **Interview mode:** hides the coach and starts a 45-minute timer.
+- **Interview mode:** hides the coach and starts a 45-minute timer. The interview ends when the time is up, when every part passes, or when you press the button again (it asks first). Then a summary above the problem shows which parts passed and how far in, how many times you ran the tests, and whether you had seen hints before you started. The coach comes back and your code stays. The summary isn't saved, so a reload clears it.
 - **Replays:** three problems have a short replay you can watch from the home page or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
 - **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree that counts the parts you've solved in each topic and highlights topics where you needed hints. The home page suggests a problem from the topics you've tried and not solved, or needed the most hints in. It's all stored in your browser's localStorage, and progress saved while the app was called prep-coach still loads.
 - **Look:** a clean, modern take on indigo, coral and sand: hairline borders, soft shadows, a frosted top bar, Inter for text and JetBrains Mono for code (both self-hosted at build time, so the demo makes no font requests), with Dart the paper airplane as the mascot and favicon and a matching dark theme in the editor. [DESIGN.md](DESIGN.md) has the colors, type, components and wording to follow when adding a screen.
@@ -110,11 +115,11 @@ npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright), on desktop and a 360px phone
 ```
 
-The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), the Python runner when loading fails or a run takes too long, XP, streak, attempt and saved-hint rules, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
+The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), the Python runner when loading fails or a run takes too long, XP, streak, attempt and saved-hint rules, how an interview ends and what its summary says, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
 
-For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window. CI's `demo` job builds the demo and runs the same check on every pull request.
+For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window, and plays interviews to the end with the clock moved forward. CI's `demo` job builds the demo and runs the same check on every pull request.
 
-The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/` (three iPhone 15 ones in `docs/screenshots/mobile/`) and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch. The same run saves every screen at five phone sizes, portrait and sideways, with a report per phone of anything wider than the screen or smaller than a 44px tap target, as the **mobile-audit** download on the run's page.
+The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/` (four iPhone 15 ones in `docs/screenshots/mobile/`) and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch. The same run saves every screen at five phone sizes, portrait and sideways, with a report per phone of anything wider than the screen or smaller than a 44px tap target, as the **mobile-audit** download on the run's page.
 
 ## Contributing
 
