@@ -43,7 +43,7 @@ On a phone:
   - Three multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, and a fault-tolerant work queue. They're modeled on the multi-part style reported in public interview write-ups.
   - Four pattern drills: hashing, sliding window, BFS on a grid, and merging intervals.
   - All statements are written for this app. Nothing is copied from LeetCode.
-- **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. After a free nudge, the Hint button moves on to the next step instead of repeating it.
+- **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). Plan is the next step only, never the whole approach, and Fix points at what's wrong or, if nothing is wrong yet, at what's missing or too slow. The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. After a free nudge, the Hint button moves on to the next step instead of repeating it.
 - **Interview mode:** hides the coach and starts a 45-minute timer.
 - **Replays:** three problems have a short replay you can watch from the home page or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
 - **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree that counts the parts you've solved in each topic and highlights topics where you needed hints. It's all stored in your browser's localStorage, and progress saved while the app was called prep-coach still loads.
@@ -56,7 +56,8 @@ When [Claude Code](https://claude.com/claude-code) is installed and signed in on
 
 - The server checks for Claude Code on startup. The coach panel says which hint source is active.
 - The call runs with no tools, no MCP servers and no saved session. It also removes `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from the child process, so it can't fall back to API billing by accident.
-- The prompt includes your code, the failing tests, the written ladder and the reference solution, with instructions to give one hint at the level you asked for and never the solution. Replies that look like a code dump are thrown away and replaced with the written hint.
+- The prompt includes your code, how the last run went (failing tests, an error that stopped the code, or the time limit), the hints you already have and the written ladder up to the step you asked for, with instructions to give one hint at that step and never the solution. The reference solution goes along only for Plan and Fix. Your code and the run's output are marked as data, so a comment in the code can't give the coach orders.
+- Each reply is checked before you see it. One that looks like a code dump, uses lines or library names from the reference solution, or spells out the whole recipe is thrown away and replaced with the written hint. The check can't catch every way to describe an answer in plain words, so the prompt's rules do most of the work.
 - If Claude Code isn't installed, hits a usage limit or errors, you get the written hint for that step instead, with a short note.
 
 Settings go in `.env.local` (see `.env.example`):
@@ -108,7 +109,7 @@ npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright), on desktop and a 360px phone
 ```
 
-The unit tests cover the hint guard that throws away code dumps, the hint prompt, XP and streak rules, the shape of every problem (four written hints per part, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
+The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, XP and streak rules, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
 
 For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window. CI's `demo` job builds the demo and runs the same check on every pull request.
 
@@ -132,6 +133,7 @@ Changes go through a branch and a squash-merged pull request, with no Claude att
 | `solutions/` | Reference solutions. These are read only by the server for hints and never sent to the browser |
 | `public/runner/` | The Pyodide worker and the Python test harness |
 | `tests/` | Unit tests for the coach, progress rules and problem data |
+| `lib/coach.ts`, `lib/hintHandler.ts` | The coach's prompt and guard, and what the hint route does with a request |
 | `lib/claudeCode.ts` | The `claude -p` wrapper |
 | `lib/site.ts` | Demo-build switches: demo mode and the base path |
 | `lib/replays/` | Replays: the scripted ones, recorded ones and the typing animation |

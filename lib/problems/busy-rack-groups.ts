@@ -28,7 +28,7 @@ export const problem: Problem = {
       hints: [
         "When you find a busy rack you haven't counted, what do you need to do with everything it touches?",
         "Each new unvisited '#' starts a group; a BFS or DFS from it marks the whole group as visited.",
-        "Keep a visited set. Scan every cell; on an unvisited '#', add 1 to the count and run a BFS with a queue, pushing in-bounds unvisited '#' neighbors.",
+        "Start with the inner step: from one busy rack, visit the busy neighbors you haven't marked yet, and theirs, until none are left. Once that works, when should the count go up?",
         "If the big test fails with a RecursionError, your DFS recurses once per rack. Use an explicit queue or stack instead of recursion.",
       ],
     },

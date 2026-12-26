@@ -27,7 +27,7 @@ export const problem: Problem = {
       hints: [
         "When you find a repeat, does the whole stretch have to start over from scratch?",
         "This is a sliding window: keep a left edge and remember the last position where each code appeared.",
-        "Move right one step at a time. If the code was last seen at or after left, move left to just past that spot. Update the code's last position, then compare right - left + 1 with the best so far.",
+        "Move the right end along one code at a time. When a code repeats, check whether its last position is still inside your window before you move the left edge.",
         "Make sure left only ever moves forward: a code seen before the current window must not pull left backwards.",
       ],
     },

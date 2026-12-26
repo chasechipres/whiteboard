@@ -32,7 +32,7 @@ export const problem: Problem = {
       hints: [
         "For each order, what other amount would you need to have seen already?",
         "A dictionary from amount to the first index where you saw it answers 'have I seen budget - x?' in O(1).",
-        "Walk j from left to right. Look up budget - amounts[j] in the dictionary; if it's there, return [that index, j]. Otherwise record amounts[j] only if it isn't in the dictionary yet.",
+        "At each order, look up the amount that would complete the pair before you do anything else with it. If it isn't there yet, what should you remember for later orders?",
         "Check the order of your steps: look up the needed amount before you store the current one, and don't overwrite an amount that's already stored, or the smallest i is lost.",
       ],
     },

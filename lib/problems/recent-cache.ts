@@ -41,7 +41,7 @@ export const problem: Problem = {
       hints: [
         "What two things does every operation need to do fast: find a key, and what else?",
         "You need O(1) lookup plus O(1) 'move to most recent' and 'drop the oldest'. A dict plus a doubly linked list does it; Python's OrderedDict is exactly that pair.",
-        "Store entries in an OrderedDict. On get, if present, move_to_end and return. On put, set the value and move_to_end; then if len > capacity, popitem(last=False).",
+        "Write get first: when the key is there, make it the most recently used before you return its value. Then ask what put has to do to keep that order true.",
         "Check that get moves the key to the most recent end, and that an update to an existing key doesn't trigger an eviction by itself.",
       ],
     },
@@ -58,7 +58,7 @@ export const problem: Problem = {
       hints: [
         "Where would you record when each entry stops being valid, and when would you check it?",
         "Store an expiry time next to each value (None for no ttl) and check it lazily when the key is read.",
-        "In put, save (value, None if ttl is None else clock() + ttl). In get, if the entry exists and its expiry is not None and clock() >= expiry, delete it and return -1.",
+        "Start in put: work out the moment the entry stops being valid, and store it with the value. What does get need to compare that with?",
         "Use >= for the expiry check, and take the time from self.clock() in both put and get so the fake clock in the tests controls it.",
       ],
     },
@@ -74,7 +74,7 @@ export const problem: Problem = {
       hints: [
         "Which of your existing code paths correspond to each of the four numbers?",
         "Keep four counters on the instance and bump them at the exact spot where each event happens.",
-        "Increment hits on a successful get, misses on every -1 path (missing and expired), expired where you delete a stale entry, and evictions where you pop for capacity. Return them in a new dict.",
+        "Start with get, and list the ways it can end. Decide which counters each ending should bump before you touch put.",
         "An expired read is both an expiry and a miss, so bump both on that path; updating an existing key is not an eviction.",
       ],
     },

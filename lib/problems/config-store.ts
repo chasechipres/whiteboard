@@ -32,7 +32,7 @@ export const problem: Problem = {
       hints: [
         "If you'll later need every past value, should set replace anything?",
         "Keep a list of (time, value) per key; the latest is the last item.",
-        "Use a dict from key to a list. set appends (at, value). get returns the last value, or None if the key is absent.",
+        "Write set first: add the time and value to the end of that key's history, starting one if the key is new. Which entry does get want?",
         "Return None, not -1 or an exception, for a key that was never set.",
       ],
     },
@@ -49,7 +49,7 @@ export const problem: Problem = {
       hints: [
         "The times for one key are already sorted. What search does that make possible?",
         "Binary search the times for the rightmost one at or before at; the bisect module does this.",
-        "Keep a parallel list of times per key. Use bisect_right(times, at); if the index is 0 return None, else return values[index - 1].",
+        "Work out where the time you're asked about would fall among that key's times. Which entry next to that spot do you want, and what if there isn't one?",
         "bisect_left would skip a write that happened exactly at time at. Use bisect_right and subtract one.",
       ],
     },
@@ -65,7 +65,7 @@ export const problem: Problem = {
       hints: [
         "Could a delete be stored the same way as any other write?",
         "Record a delete as a write of a special marker (a tombstone), and treat it as None on read.",
-        "Make a sentinel like _DELETED = object(). delete appends (at, _DELETED). In get, map the sentinel to None. keys(at) checks every key with get(key, at) is not None, then sorts.",
+        "Write delete first: record the marker at that time, the same way set records a value. Then find where a read should notice it.",
         "Compare against the sentinel with 'is', and make sure keys() uses the same as-of logic as get so deleted keys drop out.",
       ],
     },
