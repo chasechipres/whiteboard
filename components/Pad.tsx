@@ -8,15 +8,19 @@ import { DEMO } from "@/lib/site.ts";
 import { getReplay } from "@/lib/replays/index.ts";
 import { typingFrames } from "@/lib/replays/typing.ts";
 import type { Replay, ReplayStep } from "@/lib/replays/types.ts";
+import { Countdown } from "./Countdown.tsx";
 import {
   CLEAN_BONUS,
   HINT_COST,
+  countAttempt,
   loadProgress,
   partXp,
   problemProgress,
+  restoreHints,
   saveProgress,
   today,
   touchStreak,
+  type CoachMsg as SavedHint,
 } from "@/lib/progress.ts";
 import {
   HINT_LEVEL_NAMES,
@@ -27,13 +31,7 @@ import {
   type TestResult,
 } from "@/lib/types.ts";
 
-type CoachMsg = {
-  part: number;
-  level: HintLevel;
-  text: string;
-  source: HintResponse["source"];
-  auto: boolean;
-  note?: string;
+type CoachMsg = SavedHint & {
   /** Shown by a replay, and cleared when it ends. */
   replay?: boolean;
 };
@@ -82,14 +80,13 @@ export function Pad({ problem }: { problem: Problem }) {
   const [toast, setToast] = useState<string | null>(null);
   const [interview, setInterview] = useState(false);
   const [deadline, setDeadline] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now());
   const [replay, setReplay] = useState<Replay | null>(null);
   const [replayDone, setReplayDone] = useState(false);
   const [recording, setRecording] = useState(false);
 
-  const lastEdit = useRef(Date.now());
+  // The last edit or finished run. The idle nudge counts from here.
+  const lastActive = useRef(Date.now());
   const lastFailing = useRef<string | null>(null);
-  const autoUsed = useRef<Set<string>>(new Set());
   const codeRef = useRef(code);
   codeRef.current = code;
   // A replay drives the editor and the tests; while it plays, nothing is saved and no XP is earned.
@@ -110,20 +107,34 @@ export function Pad({ problem }: { problem: Problem }) {
     setPartsDone(pp.partsDone);
     setUnlocked(Math.min(pp.partsDone, problem.parts.length - 1));
     setHintLevels(pp.hintLevels);
+    setCoach(restoreHints(problem, pp));
   }, [problem]);
 
-  // Save code as you type (debounced).
+  // Saves the code shortly after typing pauses, and right away when the page is left.
+  const unsaved = useRef<{ code: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const flushCode = useCallback(() => {
+    if (!unsaved.current) return;
+    clearTimeout(unsaved.current.timer);
+    const p = loadProgress();
+    const pp = problemProgress(p, problem.id, problem.parts.length);
+    pp.code = unsaved.current.code;
+    unsaved.current = null;
+    p.problems[problem.id] = pp;
+    saveProgress(p);
+  }, [problem]);
+  const edit = (next: string) => {
+    setCode(next);
+    lastActive.current = Date.now();
+    if (unsaved.current) clearTimeout(unsaved.current.timer);
+    unsaved.current = { code: next, timer: setTimeout(flushCode, 800) };
+  };
   useEffect(() => {
-    if (replaying.current) return;
-    const t = setTimeout(() => {
-      const p = loadProgress();
-      const pp = problemProgress(p, problem.id, problem.parts.length);
-      pp.code = code;
-      p.problems[problem.id] = pp;
-      saveProgress(p);
-    }, 800);
-    return () => clearTimeout(t);
-  }, [code, problem]);
+    window.addEventListener("pagehide", flushCode);
+    return () => {
+      window.removeEventListener("pagehide", flushCode);
+      flushCode();
+    };
+  }, [flushCode]);
 
   const record = useCallback((step: ReplayStep) => {
     const r = recorder.current;
@@ -160,14 +171,9 @@ export function Pad({ problem }: { problem: Problem }) {
     }
     fetch("/api/coach")
       .then((res) => (res.ok ? res.json() : null))
-      .then((s) => setStatus(s ?? { source: "written", detail: "Using hints written ahead" }))
-      .catch(() => setStatus({ source: "written", detail: "Using hints written ahead" }));
+      .catch(() => null)
+      .then((s) => setStatus(s ?? { source: "written", detail: "Couldn't check for Claude Code, so hints may be the written ones" }));
     return () => r.dispose();
-  }, []);
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
   }, []);
 
   const tests: RunTest[] = useMemo(
@@ -208,10 +214,16 @@ export function Pad({ problem }: { problem: Problem }) {
           res = await r.json();
         } catch {
           if (signal?.aborted) return;
-          res = written;
+          res = { ...written, note: "Couldn't reach the coach, so this is a written hint." };
         }
       }
-      setCoach((c) => [...c, { part: unlocked, level, text: res.hint, source: res.source, auto: trigger !== "button", note: res.note }]);
+      const shown: SavedHint = { part: unlocked, level, text: res.hint, source: res.source, auto: trigger !== "button", note: res.note };
+      setCoach((c) => [...c, shown]);
+      const p = loadProgress();
+      const pp = problemProgress(p, problem.id, problem.parts.length);
+      pp.hints = [...(pp.hints ?? []), shown];
+      p.problems[problem.id] = pp;
+      saveProgress(p);
       record({ wait: 0, type: "hint", level, text: res.hint, source: res.source, auto: trigger !== "button" });
       setAsking(false);
     },
@@ -222,18 +234,22 @@ export function Pad({ problem }: { problem: Problem }) {
     (trigger: "repeat-fail" | "idle", latest: RunOutcome) => {
       if (interview || replaying.current || hintLevels[unlocked] > 0) return;
       const key = `${unlocked}:${trigger}`;
-      if (autoUsed.current.has(key)) return;
-      autoUsed.current.add(key);
+      const p = loadProgress();
+      const pp = problemProgress(p, problem.id, problem.parts.length);
+      if (pp.nudged?.includes(key)) return;
+      pp.nudged = [...(pp.nudged ?? []), key];
+      p.problems[problem.id] = pp;
+      saveProgress(p);
       void requestHint(1, trigger, latest);
     },
-    [interview, hintLevels, unlocked, requestHint],
+    [problem, interview, hintLevels, unlocked, requestHint],
   );
 
-  // Idle trigger: 90 seconds with no edits while the current part is failing.
+  // Idle trigger: 90 seconds with no edits or runs while the current part is failing.
   useEffect(() => {
     const t = setInterval(() => {
       const failing = results.some((r) => r.part === unlocked && !r.passed) || !!compileError || timedOut;
-      if (failing && !running && !asking && Date.now() - lastEdit.current > IDLE_MS) autoNudge("idle", { results, compileError, timedOut });
+      if (failing && !running && !asking && Date.now() - lastActive.current > IDLE_MS) autoNudge("idle", { results, compileError, timedOut });
     }, 5000);
     return () => clearInterval(t);
   }, [results, compileError, timedOut, unlocked, running, asking, autoNudge]);
@@ -257,7 +273,6 @@ export function Pad({ problem }: { problem: Problem }) {
       touchStreak(p);
       for (const t of problem.topics) {
         const s = (p.topics[t] ??= { attempts: 0, hints: 0, solved: 0 });
-        s.attempts += 1;
         s.solved += 1;
         s.hints += pp.hintLevels[partIdx] ?? 0;
       }
@@ -297,6 +312,11 @@ export function Pad({ problem }: { problem: Problem }) {
       } else if (e.type === "fatal") setRunNote(e.error);
     });
     setRunning(false);
+    lastActive.current = Date.now();
+    if (!inReplay && (collected.length || compile || stopped)) {
+      const p = loadProgress();
+      if (countAttempt(p, problem, unlocked)) saveProgress(p);
+    }
 
     const currentTests = tests.filter((t) => t.part === unlocked);
     const currentPassed = !compile && !stopped && currentTests.every((t) => collected.find((r) => r.name === t.name && r.part === t.part)?.passed);
@@ -320,6 +340,11 @@ export function Pad({ problem }: { problem: Problem }) {
       return;
     }
 
+    if (currentPassed) {
+      const last = unlocked === problem.parts.length - 1;
+      setRunNote(`Part ${unlocked + 1} passes, but an earlier part is failing again. Fix its red test to ${last ? "finish" : `open part ${unlocked + 2}`}.`);
+    }
+
     // Repeat-fail trigger: the same first failure twice in a row.
     const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (stopped ? "timeout" : null);
     if (firstFail && firstFail === lastFailing.current) autoNudge("repeat-fail", { results: collected, compileError: compile, timedOut: stopped });
@@ -336,6 +361,7 @@ export function Pad({ problem }: { problem: Problem }) {
 
   const playReplay = useCallback(
     async (r: Replay) => {
+      flushCode();
       const token = ++replayToken.current;
       const alive = () => replayToken.current === token;
       replaying.current = true;
@@ -374,7 +400,7 @@ export function Pad({ problem }: { problem: Problem }) {
       }
       setReplayDone(true);
     },
-    [problem],
+    [problem, flushCode],
   );
 
   const exitReplay = useCallback(() => {
@@ -482,14 +508,17 @@ export function Pad({ problem }: { problem: Problem }) {
   };
 
   const resetCode = () => {
-    if (window.confirm("Replace your code with the starter code?")) setCode(problem.starter);
+    if (window.confirm("Replace your code with the starter code?")) edit(problem.starter);
   };
 
-  const left = deadline ? Math.max(0, deadline - now) : 0;
-  const mm = String(Math.floor(left / 60000)).padStart(2, "0");
-  const ss = String(Math.floor((left % 60000) / 1000)).padStart(2, "0");
   const solved = partsDone >= problem.parts.length;
   const passCount = results.filter((r) => r.passed).length;
+  // Read out by screen readers when a run ends, not once per test.
+  const runSummary = running
+    ? ""
+    : [compileError && "Your code didn't run.", results.length > 0 && `${passCount} passed, ${results.length - passCount} failed.`, runNote]
+        .filter(Boolean)
+        .join(" ");
 
   return (
     <main className="pad">
@@ -513,7 +542,7 @@ export function Pad({ problem }: { problem: Problem }) {
               disabled={!!replay}
               title="Hides the coach and starts a 45 minute timer"
             >
-              {interview ? `Interview mode ${mm}:${ss}` : "Interview mode"}
+              Interview mode{interview && deadline ? <> <Countdown deadline={deadline} /></> : null}
             </button>
           </div>
         </div>
@@ -561,19 +590,21 @@ export function Pad({ problem }: { problem: Problem }) {
                 I'll stay quiet while you work. Ask for a hint any time, or I'll offer a nudge if the same test fails twice or you pause for a while.
               </p>
             )}
-            {coach
-              .filter((m) => (replay ? m.replay : !m.replay && (m.part === unlocked || solved)))
-              .map((m, i) => (
-                <div key={i} className="bubble">
-                  <div className="tiny muted">
-                    {m.auto ? "Noticed you might be stuck · " : ""}
-                    {HINT_LEVEL_NAMES[m.level]}
-                    {m.source === "claude-code" ? " · live" : " · written"}
+            <div className="hints" role="log" aria-label="Hints">
+              {coach
+                .filter((m) => (replay ? m.replay : !m.replay && (m.part === unlocked || solved)))
+                .map((m, i) => (
+                  <div key={i} className="bubble">
+                    <div className="tiny muted">
+                      {m.auto ? "Noticed you might be stuck · " : ""}
+                      {HINT_LEVEL_NAMES[m.level]}
+                      {m.source === "claude-code" ? " · live" : " · written"}
+                    </div>
+                    <p>{m.text}</p>
+                    {m.note && <div className="tiny muted">{m.note}</div>}
                   </div>
-                  <p>{m.text}</p>
-                  {m.note && <div className="tiny muted">{m.note}</div>}
-                </div>
-              ))}
+                ))}
+            </div>
             {!solved && !replay && (
               <button className="btn" onClick={askForHint} disabled={asking || level >= 4}>
                 {asking
@@ -620,8 +651,7 @@ export function Pad({ problem }: { problem: Problem }) {
             value={code}
             onMount={onMount}
             onChange={(v) => {
-              setCode(v ?? "");
-              lastEdit.current = Date.now();
+              if (!replaying.current) edit(v ?? "");
             }}
             options={{
               fontSize: 14,
@@ -644,10 +674,10 @@ export function Pad({ problem }: { problem: Problem }) {
         </div>
         <div className="console">
           <div className="tabs">
-            <button className={tab === "tests" ? "on" : ""} onClick={() => setTab("tests")}>
+            <button className={tab === "tests" ? "on" : ""} aria-pressed={tab === "tests"} onClick={() => setTab("tests")}>
               Tests {results.length ? `${passCount}/${tests.length}` : ""}
             </button>
-            <button className={tab === "console" ? "on" : ""} onClick={() => setTab("console")}>
+            <button className={tab === "console" ? "on" : ""} aria-pressed={tab === "console"} onClick={() => setTab("console")}>
               Output
             </button>
           </div>
@@ -678,7 +708,8 @@ export function Pad({ problem }: { problem: Problem }) {
           )}
         </div>
       </section>
-      {toast && <div className="toast">{toast}</div>}
+      <div className="sr-only" role="status">{runSummary}</div>
+      <div className="toast-area" role="status">{toast && <div className="toast">{toast}</div>}</div>
     </main>
   );
 }

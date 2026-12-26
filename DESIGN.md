@@ -75,7 +75,7 @@ There is no spacing scale in the code. Reuse these before adding a new number.
 - **Pills:** easy is mint, medium indigo, hard coral. They label; they never act.
 - **Parts:** a card with a 3px left edge: indigo open, mint done, sand locked. A locked part is 65% opacity with no
   shadow and says when it opens. Done parts get a ✓ and a mint title.
-- **Coach:** Dart at 34px, "Coach", and one line saying where hints come from. Each hint is a bubble with a square-ish
+- **Coach:** Dart at 34px, "Coach", and one line saying where hints come from. Each hint is a bubble (they come back after a reload) with a square-ish
   top-left corner (4px, 14px elsewhere), a `.tiny` line naming the step and source ("Nudge · written"), then the
   hint. Its button names the next step and the price: "Hint: Concept (−4 XP)".
 - **Console:** tabs "Tests 3/5" and "Output". Waiting tests show `·`, passing a mint ✓, failing a red ✗ in a
@@ -100,7 +100,7 @@ There is no spacing scale in the code. Reuse these before adding a new number.
   minus sign (−) for XP.
 
 ## Mobile
-Phones are checked in CI at 360px (`e2e/mobile.spec.ts`): nothing wider than the screen, main buttons 44px tall.
+Phones are checked in CI at 360px (`e2e/mobile.spec.ts`): nothing wider than the screen, main buttons 44px tall, and the demo notice's link gets the same height.
 - **860px and under:** the problem page becomes one column, in order: problem, coach, work area (85% of the screen's
   height). A replay scrolls to what it's acting on.
 - **600px and under:** 14px side padding, full-width hero button, every button and tab at least 44px tall. The level
@@ -135,6 +135,3 @@ either version further.
 | "Medium" on a card, "medium" on the problem page | Capitalize both |
 | `app/icon.svg` and one editor guide line still use the older indigo `#4b4fd6` | Move both to `--indigo` |
 | Light only, though the editor is dark | Stay light until a full dark palette is worth the upkeep |
-
-**Known gaps:**
-- The "How it works" link in the demo notice is about 32px tall on phones, under the 44px the buttons get.

@@ -1,5 +1,16 @@
 "use client";
 // Progress lives in this browser's localStorage. No account needed yet.
+import type { HintLevel, HintResponse, Problem } from "./types.ts";
+
+/** A hint the coach has shown, as it appears in the panel. */
+export type CoachMsg = {
+  part: number;
+  level: HintLevel;
+  text: string;
+  source: HintResponse["source"];
+  auto: boolean;
+  note?: string;
+};
 
 export type ProblemProgress = {
   partsDone: number;
@@ -8,8 +19,15 @@ export type ProblemProgress = {
   xpEarned: number;
   solvedAt?: string;
   code?: string;
+  /** Hints already shown, so a reload doesn't lose them. */
+  hints?: CoachMsg[];
+  /** Free nudges already given, as "part:trigger". */
+  nudged?: string[];
+  /** Parts whose tests have been run at least once. */
+  tried?: number[];
 };
 
+/** attempts counts the parts tried, solved the parts passed. */
 export type TopicStat = { attempts: number; hints: number; solved: number };
 
 export type Progress = {
@@ -41,8 +59,13 @@ export function loadProgress(): Progress {
 }
 
 export function saveProgress(p: Progress) {
-  window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
-  window.localStorage.removeItem(LEGACY_KEY);
+  try {
+    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+    window.localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // Storage is full or turned off. Practice goes on; it just won't be remembered.
+    return;
+  }
   window.dispatchEvent(new Event(PROGRESS_EVENT));
 }
 
@@ -97,6 +120,31 @@ export function problemProgress(p: Progress, id: string, parts: number): Problem
     return existing;
   }
   return { partsDone: 0, hintLevels: Array(parts).fill(0), xpEarned: 0 };
+}
+
+/** Counts a part as tried the first time its tests run. Returns false if it was already counted. */
+export function countAttempt(p: Progress, problem: Problem, part: number) {
+  const pp = problemProgress(p, problem.id, problem.parts.length);
+  if (pp.partsDone > part || pp.tried?.includes(part)) return false;
+  pp.tried = [...(pp.tried ?? []), part];
+  p.problems[problem.id] = pp;
+  for (const t of problem.topics) (p.topics[t] ??= { attempts: 0, hints: 0, solved: 0 }).attempts += 1;
+  return true;
+}
+
+/**
+ * The hints to show when a problem is opened again. A step that was used but whose text wasn't kept (progress from
+ * before hints were saved, or a page closed mid-hint) gets its written hint, so nothing paid for is lost.
+ */
+export function restoreHints(problem: Problem, pp: ProblemProgress): CoachMsg[] {
+  const hints = [...(pp.hints ?? [])];
+  problem.parts.forEach((p, part) => {
+    for (let level = 1; level <= Math.min(4, pp.hintLevels[part] ?? 0); level++) {
+      if (hints.some((h) => h.part === part && h.level === level)) continue;
+      hints.push({ part, level: level as HintLevel, text: p.hints[level - 1], source: "written", auto: false });
+    }
+  });
+  return hints.sort((a, b) => a.part - b.part || a.level - b.level);
 }
 
 /** Topics sorted weakest first: low solve rate and many hints per attempt. */
