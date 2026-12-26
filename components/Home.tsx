@@ -90,7 +90,7 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
               <span
                 key={t}
                 className={`node ${weak.includes(t) && s?.hints ? "weak" : ""} ${s?.solved ? "lit" : ""}`}
-                title={s ? `${s.solved} part${s.solved === 1 ? "" : "s"} solved with ${s.hints} hint step${s.hints === 1 ? "" : "s"}` : "Not started"}
+                title={s && !s.solved ? "Tried, not solved yet" : s ? `${s.solved} part${s.solved === 1 ? "" : "s"} solved with ${s.hints} hint step${s.hints === 1 ? "" : "s"}` : "Not started"}
               >
                 {t}
                 {s?.solved ? <span className="count">{s.solved}</span> : null}

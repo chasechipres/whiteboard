@@ -62,6 +62,33 @@ test("the hint button climbs the written ladder", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Hint: Concept/ })).toBeVisible();
 });
 
+test("hints are still there after a reload", async ({ page }) => {
+  const problem = getProblem("merge-windows")!;
+  await page.goto(`practice/${problem.id}/`);
+  await page.getByRole("button", { name: /Hint: Nudge/ }).click();
+  await expect(page.locator(".bubble")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".bubble")).toHaveCount(1);
+  await expect(page.locator(".bubble").first()).toContainText(problem.parts[0].hints[0]);
+  await expect(page.getByRole("button", { name: /Hint: Concept/ })).toBeVisible();
+});
+
+test("says so when a part passes but an earlier one broke", async ({ page }) => {
+  // Part 2 works, but a key that was never set reads as -1 instead of None, which part 1 checks.
+  const solution = readFileSync(join(import.meta.dirname, "..", "solutions", "config-store.py"), "utf8");
+  const code = solution.replace("if key not in self.times:\n            return None", "if key not in self.times:\n            return -1");
+  expect(code).not.toBe(solution);
+  await page.addInitScript((code) => {
+    const progress = { xp: 20, streak: 1, days: {}, topics: {}, problems: { "config-store": { partsDone: 1, hintLevels: [0, 0, 0], xpEarned: 20, code } } };
+    window.localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
+  }, code);
+  await page.goto("practice/config-store/");
+  await page.getByRole("button", { name: /Run tests/ }).click();
+  await expect(page.locator(".results")).toContainText("Part 2 passes, but an earlier part is failing again");
+  await expect(page.locator(".result.fail")).toHaveCount(1);
+  await expect(page.locator(".part.locked")).toHaveCount(1);
+});
+
 test("a replay types an attempt, runs the tests and ends on a pass", async ({ page }) => {
   test.setTimeout(120_000);
   const problem = getProblem("merge-windows")!;
