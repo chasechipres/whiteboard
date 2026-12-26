@@ -215,6 +215,7 @@ body:has(.demo-banner) { --banner-h: 35px; }
 .summary { margin-bottom: 20px; scroll-margin-top: calc(var(--topbar-h) + 12px); }
 .summary.solved { border-color: rgba(16, 185, 129, 0.4); }
 .summary h2 { margin: 0; }
+.summary .tiny { white-space: nowrap; }
 .summary .btn { margin-top: 10px; }
 
 .coach {

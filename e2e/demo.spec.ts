@@ -124,8 +124,8 @@ test("an interview ends at time's up with a summary, and the coach comes back", 
   await playToTimesUp(page);
   const summary = page.getByRole("region", { name: "Interview summary" });
   await expect(summary).toContainText("2 of 3 parts passed · 2 test runs · no hints");
-  await expect(summary.locator(".result").nth(0)).toContainText("passed after 12:00");
-  await expect(summary.locator(".result").nth(1)).toContainText("passed after 31:00");
+  await expect(summary.locator(".result").nth(0)).toContainText("passed at 12 min");
+  await expect(summary.locator(".result").nth(1)).toContainText("passed at 31 min");
   await expect(summary.locator(".result").nth(2)).toContainText("not passed");
   await expect(page.locator(".coach")).toBeVisible();
   await summary.getByRole("button", { name: "Close summary" }).click();

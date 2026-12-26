@@ -1,5 +1,5 @@
 import type { Ref } from "react";
-import { clock, summarize, type Interview } from "@/lib/interview.ts";
+import { summarize, type Interview } from "@/lib/interview.ts";
 import type { Part } from "@/lib/types.ts";
 
 /** How an interview went, shown above the problem once it ends and until it's closed. */
@@ -16,7 +16,8 @@ export function InterviewSummary({ interview, parts, onClose, cardRef }: { inter
             <span className="mark">{at === null ? "·" : "✓"}</span>
             <span>
               {part.title}
-              <span className="muted tiny"> {at === null ? "not passed" : `passed after ${clock(at - interview.startedAt)}`}</span>
+              {" "}
+              <span className="muted tiny">{at === null ? "not passed" : `passed at ${Math.floor((at - interview.startedAt) / 60_000)} min`}</span>
             </span>
           </div>
         );
