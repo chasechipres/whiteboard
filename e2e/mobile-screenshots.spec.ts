@@ -1,4 +1,4 @@
-// Phone-sized pictures of the built demo, part of `npm run screenshots`. Three iPhone 15 pictures for the README go
+// Phone-sized pictures of the built demo, part of `npm run screenshots`. Four iPhone 15 pictures for the README go
 // to docs/screenshots/mobile/. Every screen at five phone sizes, with a report per phone of anything wider than the
 // screen and any tap target under 44px, goes to test-results/mobile-audit/ (uploaded by the screenshots workflow).
 // A phone browser widens the page to fit what overflows, so the report compares against the phone's own width,
@@ -75,7 +75,7 @@ for (const phone of phones) {
     const report: Record<string, unknown> = {};
     const shot = async (screen: string, fullPage = false) => {
       await page.screenshot({ path: join(out, `${phone.name}-${screen}.png`), fullPage });
-      if (phone.name === forReadme && !fullPage && screen !== "editor" && screen !== "interview") await page.screenshot({ path: join(docs, `${screen}.png`) });
+      if (phone.name === forReadme && !fullPage && screen !== "editor") await page.screenshot({ path: join(docs, `${screen}.png`) });
     };
 
     await page.goto("");
@@ -109,10 +109,3 @@ for (const phone of phones) {
     await context.close();
   });
 }
-
-// The interview summary on a computer, for comparison. Not in the README.
-test("interview summary on desktop", async ({ page }) => {
-  await playToTimesUp(page);
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: join(out, "desktop-interview.png") });
-});

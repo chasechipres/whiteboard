@@ -2,6 +2,7 @@
 import { mkdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { playToTimesUp } from "./interview.ts";
 
 const out = join(import.meta.dirname, "..", "docs");
 mkdirSync(join(out, "screenshots"), { recursive: true });
@@ -56,6 +57,12 @@ test("solved", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(out, "screenshots", "solved.png") });
+});
+
+test("interview summary", async ({ page }) => {
+  await playToTimesUp(page);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: join(out, "screenshots", "interview.png") });
 });
 
 test("replay video", async ({ browser }) => {

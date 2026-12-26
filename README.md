@@ -29,12 +29,17 @@ Then open http://127.0.0.1:3000 and pick a problem. If [Claude Code](https://cla
 | --- | --- |
 | ![Home: today's goal, replays to watch, the skill tree and the problems](docs/screenshots/home.png) | ![A problem mid-replay: the coach's hints on the left, the code and failing tests on the right](docs/screenshots/coach.png) |
 
+When an interview ends:
+
+![Time's up: a summary above the problem with two of three parts passed, and the coach back below](docs/screenshots/interview.png)
+
 On a phone:
 
 <p>
   <img src="docs/screenshots/mobile/home.png" width="230" alt="Home on an iPhone 15: today's goal and a full-width Start button">
   <img src="docs/screenshots/mobile/problem.png" width="230" alt="A problem on an iPhone 15: the statement, with the coach and editor below it">
   <img src="docs/screenshots/mobile/replay.png" width="230" alt="A replay on an iPhone 15: the coach's hints just above the editor">
+  <img src="docs/screenshots/mobile/interview.png" width="230" alt="Time's up on an iPhone 15: a summary of the interview above the problem">
 </p>
 
 - **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. On a computer, a long list of results scrolls in its own panel, so the editor and the tests stay on screen together. Ctrl/Cmd+Enter runs the tests.
@@ -114,7 +119,7 @@ The unit tests cover the guard that throws away hints that say too much, the hin
 
 For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window, and plays interviews to the end with the clock moved forward. CI's `demo` job builds the demo and runs the same check on every pull request.
 
-The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/` (three iPhone 15 ones in `docs/screenshots/mobile/`) and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch. The same run saves every screen at five phone sizes, portrait and sideways, with a report per phone of anything wider than the screen or smaller than a 44px tap target, as the **mobile-audit** download on the run's page.
+The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/` (four iPhone 15 ones in `docs/screenshots/mobile/`) and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch. The same run saves every screen at five phone sizes, portrait and sideways, with a report per phone of anything wider than the screen or smaller than a 44px tap target, as the **mobile-audit** download on the run's page.
 
 ## Contributing
 
