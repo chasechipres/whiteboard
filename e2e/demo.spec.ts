@@ -32,6 +32,27 @@ test("a reference solution passes in the browser", async ({ page }) => {
   await expect(page.locator(".toast")).toContainText("Solved!");
 });
 
+test("says when Python can't load, and Try again loads it", async ({ page }) => {
+  // The first worker asks for a file that isn't there, as if the connection dropped.
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    let broken = true;
+    window.Worker = class extends Real {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        const python = String(url).endsWith("py-worker.js");
+        super(python && broken ? `${url}.missing` : url, options);
+        if (python) broken = false;
+      }
+    };
+  });
+  await page.goto("practice/merge-windows/");
+  await expect(page.locator(".editor-head")).toContainText("Python isn't running");
+  await expect(page.locator(".results .fail")).toContainText("Check your connection");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Python ready")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("button", { name: /Run tests/ })).toBeEnabled();
+});
+
 test("the hint button climbs the written ladder", async ({ page }) => {
   const problem = getProblem("merge-windows")!;
   await openWithCode(page, problem.id, problem.starter);

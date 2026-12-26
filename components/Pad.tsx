@@ -3,7 +3,7 @@ import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mascot } from "./Mascot.tsx";
-import { PyRunner, type RunTest } from "@/lib/runner.ts";
+import { NOT_RUNNING, PyRunner, type PyStatus, type RunTest } from "@/lib/runner.ts";
 import { DEMO } from "@/lib/site.ts";
 import { getReplay } from "@/lib/replays/index.ts";
 import { typingFrames } from "@/lib/replays/typing.ts";
@@ -62,7 +62,7 @@ function follow(el: Element | null | undefined) {
 
 export function Pad({ problem }: { problem: Problem }) {
   const runner = useRef<PyRunner | null>(null);
-  const [pyReady, setPyReady] = useState(false);
+  const [python, setPython] = useState<PyStatus>("loading");
   const [code, setCode] = useState(problem.starter);
   const [unlocked, setUnlocked] = useState(0); // index of the current (highest open) part
   const [partsDone, setPartsDone] = useState(0);
@@ -152,8 +152,7 @@ export function Pad({ problem }: { problem: Problem }) {
   }, []);
 
   useEffect(() => {
-    const r = new PyRunner();
-    r.onReady = () => setPyReady(true);
+    const r = new PyRunner(setPython);
     runner.current = r;
     if (DEMO) {
       setStatus({ source: "written", detail: "Demo · hints written ahead" });
@@ -326,6 +325,11 @@ export function Pad({ problem }: { problem: Problem }) {
     if (firstFail && firstFail === lastFailing.current) autoNudge("repeat-fail", { results: collected, compileError: compile, timedOut: stopped });
     lastFailing.current = firstFail;
   }, [running, tests, unlocked, problem, recordPass, autoNudge, record, recordCode]);
+
+  const retryPython = () => {
+    setRunNote(null);
+    runner.current?.retry();
+  };
 
   const runRef = useRef(run);
   runRef.current = run;
@@ -586,7 +590,7 @@ export function Pad({ problem }: { problem: Problem }) {
       <section className="work-pane" ref={workPane}>
         <div className="editor-head">
           <span className="lang">Python 3</span>
-          <span className="muted tiny">{pyReady ? "Python ready" : "Loading Python…"}</span>
+          <span className="muted tiny">{{ loading: "Loading Python…", ready: "Python ready", failed: "Python isn't running" }[python]}</span>
           <span className="spacer" />
           {replay ? (
             <>
@@ -597,9 +601,13 @@ export function Pad({ problem }: { problem: Problem }) {
           ) : (
             <>
               <button className="btn small ghost" onClick={resetCode}>Reset</button>
-              <button id="run-btn" className="btn primary" onClick={run} disabled={running}>
-                {running ? "Running…" : "Run tests"} <span className="tiny kbd">⌘↵</span>
-              </button>
+              {python === "failed" ? (
+                <button className="btn primary" onClick={retryPython} title="Loads Python again">Try again</button>
+              ) : (
+                <button id="run-btn" className="btn primary" onClick={run} disabled={running || python !== "ready"}>
+                  {running ? "Running…" : "Run tests"} <span className="tiny kbd">⌘↵</span>
+                </button>
+              )}
             </>
           )}
         </div>
@@ -647,7 +655,8 @@ export function Pad({ problem }: { problem: Problem }) {
             <div className="results">
               {compileError && <div className="fail">Your code didn't run: {compileError}</div>}
               {runNote && <div className="fail">{runNote}</div>}
-              {!results.length && !compileError && !runNote && (
+              {python === "failed" && !runNote && <div className="fail">{NOT_RUNNING}</div>}
+              {!results.length && !compileError && !runNote && python !== "failed" && (
                 <p className="muted small">Run the tests to check the open parts. Earlier parts are re-checked too.</p>
               )}
               {tests.map((t) => {

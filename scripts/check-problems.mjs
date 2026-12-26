@@ -1,5 +1,5 @@
 // Checks every problem: the reference solution passes all tests, and the
-// starter code passes none. Runs Python with the same harness as the browser.
+// starter code finishes no part (a single test may pass, like one that expects None). Runs Python with the same harness as the browser.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadPyodide } from "pyodide";
@@ -25,10 +25,13 @@ for (const p of PROBLEMS) {
   const ev = run(solution, tests);
   const bad = ev.filter((e) => e.type === "compile" || (e.type === "test" && !e.passed));
   const passed = ev.filter((e) => e.type === "test" && e.passed).length;
-  const starter = run(p.starter, tests).filter((e) => e.type === "test" && e.passed).length;
+  const starterRun = run(p.starter, tests).filter((e) => e.type === "test" && e.passed);
+  const starter = starterRun.length;
+  const free = p.parts.flatMap((part, i) => (starterRun.filter((e) => e.part === i).length === part.tests.length ? [i + 1] : []));
   console.log(`${p.id}: solution ${passed}/${tests.length} in ${Date.now() - t0} ms, starter passes ${starter}`);
   for (const b of bad) console.log("  FAIL", b.name ?? "", b.error);
-  if (bad.length || passed !== tests.length) failed++;
+  for (const n of free) console.log(`  FAIL part ${n} passes with the starter code`);
+  if (bad.length || passed !== tests.length || free.length) failed++;
 }
 // Each replay must end with every test passing, and every earlier run must fail, or the story doesn't hold.
 for (const r of REPLAYS) {

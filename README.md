@@ -38,7 +38,7 @@ On a phone:
 </p>
 
 - **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. On a computer, a long list of results scrolls in its own panel, so the editor and the tests stay on screen together. Ctrl/Cmd+Enter runs the tests.
-- **Python runs in your browser** through Pyodide, which is bundled locally, so code never leaves your machine. A run that goes past 8 seconds is stopped, which catches infinite loops.
+- **Python runs in your browser** through Pyodide, which is bundled locally, so code never leaves your machine. A run that goes past 8 seconds is stopped, which catches infinite loops. **Run tests** turns on once Python has loaded, and if it can't load, the page says so and offers **Try again**.
 - **Seven original problems:**
   - Three multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, and a fault-tolerant work queue. They're modeled on the multi-part style reported in public interview write-ups.
   - Four pattern drills: hashing, sliding window, BFS on a grid, and merging intervals.
@@ -105,12 +105,12 @@ An optional "bring your own Anthropic API key" setting, kept in the visitor's br
 npm run typecheck
 npm test                # unit tests, then every reference solution against its tests
 npm run test:unit       # just the unit tests in tests/ (node:test, no extra packages)
-npm run test:problems   # just the problem check: each solution passes, each starter fails, and every replay checks out
+npm run test:problems   # just the problem check: each solution passes, no starter finishes a part, and every replay checks out
 npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright), on desktop and a 360px phone
 ```
 
-The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), XP and streak rules, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
+The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), the Python runner when loading fails or a run takes too long, XP and streak rules, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), and a check that only the hint route reads `solutions/`.
 
 For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window. CI's `demo` job builds the demo and runs the same check on every pull request.
 

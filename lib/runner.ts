@@ -12,65 +12,112 @@ export type RunEvent =
 
 export type RunTest = { name: string; code: string; part: number };
 
+export type PyStatus = "loading" | "ready" | "failed";
+
 const TIME_LIMIT_S = 8;
+export const NOT_RUNNING = "Python isn't running, so the tests can't either. Check your connection, then press Try again.";
 
 /** Owns the Pyodide web worker. Restarts it when a run goes over the time limit. */
 export class PyRunner {
   private worker: Worker | null = null;
   private nextId = 1;
-  ready = false;
-  onReady?: () => void;
+  private disposed = false;
+  /** Ends the wait of whatever is running or waiting for Python, with an error. */
+  private pending = new Set<(error: string) => void>();
+  private waiting = new Set<() => void>();
+  status: PyStatus = "loading";
+  private onStatus?: (s: PyStatus) => void;
 
-  constructor() {
+  constructor(onStatus?: (s: PyStatus) => void) {
+    this.onStatus = onStatus;
     this.spawn();
   }
 
-  private spawn() {
-    this.ready = false;
-    this.worker = new Worker(withBase("/runner/py-worker.js"));
-    this.worker.addEventListener("message", (e) => {
-      if (e.data?.type === "ready") {
-        this.ready = true;
-        this.onReady?.();
-      }
-    });
+  private setStatus(s: PyStatus) {
+    this.status = s;
+    this.onStatus?.(s);
   }
 
+  private spawn() {
+    if (this.disposed) return;
+    this.setStatus("loading");
+    const worker = new Worker(withBase("/runner/py-worker.js"));
+    this.worker = worker;
+    const fail = () => {
+      if (this.worker !== worker || this.disposed) return;
+      worker.terminate();
+      this.worker = null;
+      this.setStatus("failed");
+      for (const reject of [...this.pending]) reject(NOT_RUNNING);
+    };
+    worker.addEventListener("message", (e) => {
+      if (this.worker !== worker) return;
+      if (e.data?.type === "ready") {
+        this.setStatus("ready");
+        for (const go of [...this.waiting]) go();
+      } else if (e.data?.type === "fatal" && e.data.id === undefined) fail();
+    });
+    // Fires when the worker's own script, or the Pyodide script it imports, can't be fetched or crashes.
+    worker.addEventListener("error", fail);
+  }
+
+  /** Loads Python again after it failed. */
+  retry() {
+    if (this.status === "failed" && !this.disposed) this.spawn();
+  }
+
+  /** Runs the tests. Waits for Python first if it's still loading; the time limit starts once it's ready. */
   run(code: string, tests: RunTest[], onEvent: (e: RunEvent) => void): Promise<void> {
     const id = this.nextId++;
-    const worker = this.worker!;
     return new Promise((resolve) => {
+      let worker: Worker | null = null;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const finish = () => {
         clearTimeout(timer);
-        worker.removeEventListener("message", listener);
+        worker?.removeEventListener("message", listener);
+        this.pending.delete(reject);
+        this.waiting.delete(start);
         resolve();
       };
-      const timer = setTimeout(() => {
-        onEvent({ type: "timeout", seconds: TIME_LIMIT_S });
-        worker.terminate();
-        this.spawn();
+      const reject = (error: string) => {
+        onEvent({ type: "fatal", error });
         finish();
-      }, TIME_LIMIT_S * 1000 + 15_000 * Number(!this.ready));
+      };
       const listener = (e: MessageEvent) => {
         const d = e.data;
         if (d?.id !== id) return;
         if (d.type === "test") onEvent({ type: "test", result: { name: d.name, part: d.part, passed: d.passed, error: d.error } });
         else if (d.type === "compile") onEvent({ type: "compile", error: d.error });
         else if (d.type === "stdout") onEvent({ type: "stdout", text: d.text });
-        else if (d.type === "fatal") {
-          onEvent({ type: "fatal", error: d.error });
-          finish();
-        } else if (d.type === "done") {
+        else if (d.type === "fatal") reject(d.error);
+        else if (d.type === "done") {
           onEvent({ type: "done" });
           finish();
         }
       };
-      worker.addEventListener("message", listener);
-      worker.postMessage({ id, code, tests });
+      const start = () => {
+        this.waiting.delete(start);
+        worker = this.worker!;
+        timer = setTimeout(() => {
+          onEvent({ type: "timeout", seconds: TIME_LIMIT_S });
+          worker?.terminate();
+          finish();
+          this.spawn();
+        }, TIME_LIMIT_S * 1000);
+        worker.addEventListener("message", listener);
+        worker.postMessage({ id, code, tests });
+      };
+
+      this.pending.add(reject);
+      if (this.status === "failed") reject(NOT_RUNNING);
+      else if (this.status === "ready") start();
+      else this.waiting.add(start);
     });
   }
 
   dispose() {
+    this.disposed = true;
     this.worker?.terminate();
+    this.worker = null;
   }
 }
