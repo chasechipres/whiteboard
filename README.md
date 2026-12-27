@@ -44,8 +44,8 @@ On a phone:
 
 - **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. On a computer, a long list of results scrolls in its own panel, so the editor and the tests stay on screen together. Ctrl/Cmd+Enter runs the tests.
 - **Python runs in your browser** through Pyodide, which is bundled locally, so code never leaves your machine. A run that goes past 8 seconds is stopped, which catches infinite loops. **Run tests** turns on once Python has loaded, and if it can't load, the page says so and offers **Try again**.
-- **32 original problems:**
-  - Three multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, and a fault-tolerant work queue.
+- **38 original problems:**
+  - Nine multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, a fault-tolerant work queue, a request limiter, a usage bill, a payment matcher, a store with nested undo, a path walker with shortcuts, and a reader that resumes where it stopped.
   - 29 pattern drills: hashing, strings, sliding window, two pointers, stacks, linked lists, heaps, tries, prefix sums, binary search, intervals, trees, grids and graphs, backtracking and dynamic programming. Most end with a test too big for the slow approach.
   - They follow the kinds of question candidates report from big companies in public write-ups. A problem names a company only when a page that says where its reports come from supports it; the pages and their dates are in `lib/problems/sources.ts`. A report isn't a promise that you'll be asked it.
   - All statements, examples and tests are written for this app. Nothing is copied from LeetCode.
