@@ -32,6 +32,12 @@ import { problem as commandBar } from "./command-bar.ts";
 import { problem as recentCache } from "./recent-cache.ts";
 import { problem as configStore } from "./config-store.ts";
 import { problem as workQueue } from "./work-queue.ts";
+import { problem as lineUpBoard } from "./line-up-board.ts";
+import { problem as creditLedger } from "./credit-ledger.ts";
+import { problem as tinyTables } from "./tiny-tables.ts";
+import { problem as linkedCells } from "./linked-cells.ts";
+import { problem as durableNotes } from "./durable-notes.ts";
+import { problem as siteCrawler } from "./site-crawler.ts";
 import { problem as requestLimiter } from "./request-limiter.ts";
 import { problem as usageBill } from "./usage-bill.ts";
 import { problem as paymentMatcher } from "./payment-matcher.ts";
@@ -72,6 +78,12 @@ export const PROBLEMS: Problem[] = [
   recentCache,
   configStore,
   workQueue,
+  lineUpBoard,
+  creditLedger,
+  tinyTables,
+  linkedCells,
+  durableNotes,
+  siteCrawler,
   requestLimiter,
   usageBill,
   paymentMatcher,

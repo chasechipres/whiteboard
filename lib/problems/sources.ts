@@ -35,6 +35,11 @@ const STRIPE_SCREENS: Source = {
 };
 const RIPPLING: Source = { company: "Rippling", url: "https://leetcode.com/discuss/interview-experience/4985212/", dated: "2024-04" };
 const SNOWFLAKE: Source = { company: "Snowflake", url: "https://www.1point3acres.com/interview/thread/1128444", dated: "2025-06" };
+const DATABRICKS: Source = {
+  company: "Databricks",
+  url: "https://www.1point3acres.com/interview/guides/databricks-interview-trend-2026q4",
+  dated: "2026-11",
+};
 const AIRBNB: Source = { company: "Airbnb", url: "https://www.1point3acres.com/interview/problems/company/airbnb", dated: "2026-12" };
 const ANTHROPIC: Source = { company: "Anthropic", url: "https://www.1point3acres.com/interview/problems/company/anthropic", dated: "2026-12" };
 
@@ -80,6 +85,12 @@ export const SOURCES: Record<string, Source[]> = {
   "undo-store": [RIPPLING, SNOWFLAKE],
   "path-walker": [OPENAI],
   "resumable-reader": [OPENAI],
+  "linked-cells": [OPENAI],
+  "durable-notes": [OPENAI],
+  "line-up-board": [DATABRICKS],
+  "site-crawler": [ANTHROPIC, OPENAI],
+  "tiny-tables": [OPENAI],
+  "credit-ledger": [AIRBNB, OPENAI],
 };
 
 const inWords = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
