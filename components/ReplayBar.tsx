@@ -59,7 +59,7 @@ export function ReplayBar({ player, onExit }: { player: Player; onExit: () => vo
         />
       </div>
       <p className="replay-at"><span className="muted">{count} of {beats.length}</span> <span>{name}</span></p>
-      <button className="btn" onClick={onExit}>Exit<span className="label"> replay</span></button>
+      <button className="btn exit" aria-label="Exit replay" onClick={onExit}>Exit<span className="label">replay</span></button>
     </section>
   );
 }

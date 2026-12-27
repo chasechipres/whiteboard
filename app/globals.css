@@ -357,6 +357,8 @@ details[open] > summary .icon.chevron { transform: rotate(90deg); }
 /* A replay's controls run along the bottom, so they stay put whatever the panels above show. */
 .replay-bar { grid-area: replay; display: flex; align-items: center; gap: 16px; padding: 8px 12px; background: var(--pane); border-top: 1px solid var(--line); font-size: 14px; }
 .replay-buttons { display: flex; gap: 4px; }
+.replay-buttons .btn:disabled { opacity: 0.4; }
+.replay-bar .exit { gap: 4px; }
 .replay-at { width: 156px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .replay-at .muted { margin-right: 6px; font-weight: 400; }
 /* The line is drawn behind a clear slider. --at goes from 0 to 1, and 8px is half of the slider's thumb. */
