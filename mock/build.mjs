@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 const out = new URL("./out/", import.meta.url);
 mkdirSync(out, { recursive: true });
-const looks = { "1-workbench": "./one.mjs", "2-night-map": "./two.mjs", "3-thread": "./three.mjs" };
+const looks = { "4-mix": "./four.mjs" };
 for (const [name, file] of Object.entries(looks)) {
   const pages = (await import(file)).default;
   for (const [k, html] of Object.entries(pages)) writeFileSync(new URL(`${name}-${k}.html`, out), html);

@@ -2,9 +2,9 @@ import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 mkdirSync("docs/screenshots/looks", { recursive: true });
 const b = await chromium.launch();
-for (const l of ["1-workbench", "2-night-map", "3-thread"]) {
+for (const l of ["4-mix"]) {
   const d = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
-  for (const [k, n] of [["home", "home"], ["practice", "practice"], ["interview", "interview"]]) {
+  for (const [k, n] of [["home", "home"], ["practice", "practice"]]) {
     await d.goto(`file://${process.cwd()}/mock/out/${l}-${k}.html`, { waitUntil: "networkidle" });
     await d.evaluate(() => document.fonts.ready);
     const wide = await d.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".code,svg")).map((e) => e.outerHTML.slice(0, 90)));
