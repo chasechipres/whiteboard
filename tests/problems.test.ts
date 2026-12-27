@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { givesAwayTooMuch } from "../lib/coach.ts";
 import { PROBLEMS, getProblem } from "../lib/problems/index.ts";
+import { SOURCES } from "../lib/problems/sources.ts";
 
 const root = join(import.meta.dirname, "..");
 
@@ -53,6 +54,27 @@ describe("problem set", () => {
       });
     });
   }
+});
+
+describe("reported companies", () => {
+  it("only names companies for problems that exist, each with a dated public page", () => {
+    for (const [id, sources] of Object.entries(SOURCES)) {
+      assert.ok(getProblem(id), `${id} isn't a problem`);
+      assert.ok(sources.length > 0, `${id} has an empty list`);
+      for (const s of sources) {
+        assert.match(s.url, /^https:\/\//);
+        assert.match(s.dated, /^20\d\d-\d\d$/);
+      }
+    }
+  });
+
+  it("names a company on a problem exactly when it has a source", () => {
+    for (const p of PROBLEMS) {
+      const companies = (SOURCES[p.id] ?? []).map((s) => s.company);
+      assert.equal(Boolean(p.inspiredBy), companies.length > 0, p.id);
+      for (const c of companies) assert.ok(p.inspiredBy?.includes(c), `${p.id} doesn't name ${c}`);
+    }
+  });
 });
 
 describe("reference solutions stay on the server", () => {

@@ -13,7 +13,6 @@ export const problem: Problem = {
   kind: "multipart",
   difficulty: "hard",
   topics: ["design", "queues"],
-  inspiredBy: "A fault-tolerant work queue is a reported OpenAI multi-part coding question (public interview write-ups).",
   intro:
     "Build the queue that hands evaluation jobs to workers. Workers can crash, so jobs must not get lost.",
   starter: `class WorkQueue:
