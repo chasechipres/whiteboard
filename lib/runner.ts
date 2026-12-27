@@ -13,6 +13,24 @@ export type RunEvent =
   | { type: "fatal"; error: string }
   | { type: "done" };
 
+/** Everything a run of the tests came to. */
+export type RunOutcome = { results: TestResult[]; compileError: string | null; timedOut: boolean; stdout: string; note: string | null };
+export const NO_RUN: RunOutcome = { results: [], compileError: null, timedOut: false, stdout: "", note: null };
+
+/** The outcome so far, with one more event read into it. */
+export function readRun(o: RunOutcome, e: RunEvent): RunOutcome {
+  if (e.type === "test") return { ...o, results: [...o.results, e.result] };
+  if (e.type === "compile") return { ...o, compileError: e.error };
+  if (e.type === "stdout") return { ...o, stdout: e.text };
+  if (e.type === "timeout") return { ...o, timedOut: true, note: `Stopped after ${e.seconds} seconds. Look for an infinite loop or an approach that's too slow for the big test.` };
+  if (e.type === "fatal") return { ...o, note: e.error };
+  return o;
+}
+
+/** What the coach counts as the failure: an error, the first failing test, or running out of time. Null if all is well. */
+export const firstFailure = (o: RunOutcome) =>
+  o.compileError ? `compile:${o.compileError}` : o.results.find((r) => !r.passed)?.name ?? (o.timedOut ? "timeout" : null);
+
 export type RunTest = { name: string; code: string; part: number };
 
 export type PyStatus = "loading" | "ready" | "failed";

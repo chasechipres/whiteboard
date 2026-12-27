@@ -95,14 +95,102 @@ test("a replay types an attempt, runs the tests and ends on a pass", async ({ pa
   const problem = getProblem("merge-windows")!;
   await page.goto("");
   await page.getByRole("link", { name: "Watch a replay of Merge Maintenance Windows" }).click();
-  await expect(page.locator(".replay-pill")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
   await expect(page.locator(".bubble")).toHaveCount(3, { timeout: 90_000 });
   await expect(page.locator(".bubble").nth(2)).toContainText(problem.parts[0].hints[2]);
   await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator(".replay-pill")).toHaveText("Replay finished");
+  await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
   await page.getByRole("button", { name: "Exit replay" }).click();
   await expect(page.getByRole("button", { name: /Run tests/ })).toBeVisible();
   await expect(page.locator(".bubble")).toHaveCount(0);
+});
+
+test("a replay can be paused, stepped and dragged, and every moment looks the same both ways", async ({ page }) => {
+  await page.goto("practice/merge-windows/?replay=1");
+  await page.getByRole("button", { name: "Pause" }).click();
+  const at = page.locator(".replay-at");
+  const line = page.getByRole("slider", { name: "Replay position" });
+  await line.press("End");
+  await expect(at).toHaveText("9 of 9 Run 3");
+  await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible({ timeout: 60_000 });
+
+  const look = async () => ({
+    at: await at.textContent(),
+    tests: await page.locator(".tabs button").first().textContent(),
+    failing: await page.locator(".result.fail").count(),
+    hints: await page.locator(".bubble").count(),
+    runs: await page.locator(".step.run").count(),
+    steps: await page.locator(".ladder .used").count(),
+    code: (await page.locator(".editor .view-lines:visible").textContent())?.replace(/\s/g, ""),
+  });
+  await line.press("Home");
+  const forward = [await look()];
+  for (let i = 1; i <= 9; i++) {
+    await page.getByRole("button", { name: "Next step" }).click();
+    await expect(at).toHaveText(new RegExp(`^${i} of 9`));
+    await page.waitForTimeout(100); // the editor draws its text a moment later
+    forward.push(await look());
+  }
+  expect(forward.map((s) => [s.runs, s.hints])).toEqual([[0, 0], [0, 0], [1, 0], [1, 1], [1, 1], [2, 1], [2, 2], [2, 3], [2, 3], [3, 3]]);
+  expect(forward[0].code).toContain("pass");
+  expect(forward[4].code).toContain("sorted(windows)");
+  expect(forward[4].code).not.toContain("max(");
+  expect(forward[9].code).toContain("max(");
+  for (let i = 8; i >= 0; i--) {
+    await page.getByRole("button", { name: "Previous step" }).click();
+    await expect(at).toHaveText(new RegExp(`^${i} of 9`));
+    await page.waitForTimeout(100);
+    expect(await look()).toEqual(forward[i]);
+  }
+
+  // Dragging lands in the middle and stays there. Play goes on from that moment.
+  const box = (await line.boundingBox())!;
+  await page.mouse.move(box.x + 8, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const middle = await line.inputValue();
+  expect(Number(middle)).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  await expect(line).toHaveValue(middle);
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(line).not.toHaveValue(middle);
+});
+
+test("leaving a replay partway keeps the visitor's code, results, hints and undo", async ({ page }) => {
+  const problem = getProblem("merge-windows")!;
+  await openWithCode(page, problem.id, problem.starter);
+  await page.getByRole("button", { name: /Nudge hint/ }).click();
+  await expect(page.locator(".bubble")).toHaveCount(1);
+  await page.locator(".editor .view-lines").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type("# mine");
+  await page.getByRole("button", { name: /Run tests/ }).click();
+  await expect(page.getByRole("button", { name: "Tests 0/5" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Run tests/ })).toBeEnabled();
+  await page.locator(".editor .view-lines").click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.type(" too");
+  await page.getByRole("button", { name: "Watch a replay" }).click(); // before the edit is saved
+
+  const code = page.locator(".editor .view-lines:visible");
+  await page.getByRole("button", { name: "Next step" }).click();
+  await expect(code).toContainText("merged.append");
+  await expect(code).not.toContainText("mine");
+  await page.getByRole("button", { name: "Exit replay" }).click();
+  await expect(code).toContainText(/#\smine\stoo/);
+  await expect(code).not.toContainText("merged.append");
+  await expect(page.getByRole("button", { name: "Tests 0/5" })).toBeVisible();
+  await expect(page.locator(".bubble")).toHaveCount(1);
+  await expect(page.locator(".step.run")).toHaveCount(1);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("whiteboard-progress-v1")!).problems["merge-windows"]);
+  expect(saved.code).toContain("# mine too");
+  expect(saved.runs).toHaveLength(1);
+  // Undo goes back through the visitor's own typing, never to the replay's code.
+  await code.click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(code).not.toContainText("too");
+  await expect(code).not.toContainText("merged.append");
 });
 
 test("a failing run keeps the problem page inside the window", async ({ page }) => {
