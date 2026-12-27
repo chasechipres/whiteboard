@@ -121,7 +121,7 @@ export const page = (title, font, css, body, phone = false) => `<!doctype html><
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?${font}&display=block"><style>
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{font:15px/22px var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;overflow:hidden}
 h1,h2,h3,p,ul,ol{margin:0;padding:0;font-weight:inherit;font-size:inherit}ul,ol{list-style:none}a{color:inherit;text-decoration:none}.i{flex:none;display:block}.dart{flex:none;display:block}
-button{font:inherit;color:inherit;background:none;border:0;padding:0}code{font-family:var(--mono);font-size:.9em}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}code{font-family:var(--mono);font-size:.9em}code,.err{font-feature-settings:"liga" 0,"calt" 0}
 .tn{font-variant-numeric:tabular-nums}.row{display:flex;align-items:center}.grow{flex:1;min-width:0}
 .code{font:14px/24px var(--mono);font-feature-settings:"liga" 0,"calt" 0;color:var(--code)}.code i{font-style:normal}.code .k{color:var(--k)}.code .b{color:var(--b)}.code .s{color:var(--s)}.code .n{color:var(--n)}.code .c{color:var(--muted)}
 .ln{display:grid;grid-template-columns:52px 1fr;white-space:pre;overflow:hidden}.ln b{font-weight:400;color:var(--gut);text-align:right;padding-right:20px}.ln.on{background:var(--cur)}.ln.on b{color:var(--sec)}
