@@ -63,7 +63,10 @@ test("a replay brings the coach's hint into view", async ({ page }) => {
   await fitsTheScreen(page);
   // The controls stay put while the panel above them follows the replay.
   const controls = page.getByRole("region", { name: "Replay controls" });
-  for (const name of [/Previous step/, /^Pause$/, /Next step/, /Exit replay/]) await tallEnoughToTap(page, name);
+  for (const name of [/Previous step/, /^Pause$/, /Next step/, /Exit replay/]) {
+    await tallEnoughToTap(page, name);
+    expect((await page.getByRole("button", { name }).boundingBox())?.width, `${name} is narrower than 44px`).toBeGreaterThanOrEqual(44);
+  }
   await page.getByRole("button", { name: "Pause" }).tap();
   await expect(controls).toBeInViewport({ ratio: 1 });
   await page.getByRole("button", { name: "Previous step" }).tap();
