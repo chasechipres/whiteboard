@@ -42,7 +42,7 @@ export async function playToTimesUp(page: Page) {
   await passPart(page, 12, 1);
   await passPart(page, 31, 2);
   await minutesIn(page, 39);
-  await expect(timer).toHaveText("6:00");
+  await expect(timer).toHaveText("06:00");
   await expect(timer).not.toHaveClass(/low/);
   await minutesIn(page, 40);
   await expect(timer).toHaveClass(/low/);
