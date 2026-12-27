@@ -11,7 +11,8 @@ async function openWithCode(page: Page, id: string, code: string) {
   await page.addInitScript(
     ([id, code, parts]) => {
       const progress = { xp: 0, streak: 0, days: {}, topics: {}, problems: { [id]: { partsDone: 0, hintLevels: Array(parts).fill(0), xpEarned: 0, code } } };
-      window.localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
+      // Runs on every page load, so a reload keeps what the page saved.
+      if (!window.localStorage.getItem("whiteboard-progress-v1")) window.localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
     },
     [id, code, parts] as const,
   );

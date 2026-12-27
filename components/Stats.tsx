@@ -24,8 +24,7 @@ export function Streak({ p }: { p: Progress | null }) {
   return (
     <div className="streak" title="Days in a row with at least one part solved (one free miss a week)">
       <strong>
-        {p?.streak ?? 0} day{p?.streak === 1 ? "" : "s"}
-        <span className="wide-only"> in a row</span>
+        {p?.streak ?? 0} day{p?.streak === 1 ? "" : "s"} in a row
       </strong>
       <div className="week" aria-hidden="true">
         {days.map((d, i) => (
