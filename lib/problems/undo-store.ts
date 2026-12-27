@@ -68,8 +68,8 @@ export const problem: Problem = {
       prompt:
         "The store now holds 100,000 keys, and tools open thousands of tiny batches. begin, commit and rollback may only take time in proportion to what the batch changed, not to the size of the store. Also add changed(): a sorted list of the keys whose value is different now from when the most recent open batch began, or [] if no batch is open.",
       tests: [
-        { name: "20,000 tiny batches", code: 's = Store()\nfor i in range(100000):\n    s.set(f"k{i}", 0)\nfor i in range(20000):\n    s.begin()\n    s.set(f"k{i}", 1)\n    s.rollback()\nassert s.count(0) == 100000 and s.count(1) == 0' },
         { name: "what changed", code: 's = Store()\ns.set("a", 1)\ns.set("b", 1)\ns.begin()\ns.set("c", 3)\ns.delete("b")\nassert s.changed() == ["b", "c"]' },
+        { name: "20,000 tiny batches", code: 's = Store()\nfor i in range(100000):\n    s.set(f"k{i}", 0)\nfor i in range(20000):\n    s.begin()\n    s.set(f"k{i}", 1)\n    s.rollback()\nassert s.count(0) == 100000 and s.count(1) == 0' },
         { name: "changed back isn't changed", code: 's = Store()\ns.set("a", 1)\ns.begin()\ns.set("a", 2)\ns.set("a", 1)\ns.set("n", 1)\ns.delete("n")\nassert s.changed() == []' },
         { name: "most recent batch only", code: 's = Store()\nassert s.changed() == []\ns.begin()\ns.set("a", 1)\ns.begin()\nassert s.changed() == []\ns.set("b", 1)\nassert s.changed() == ["b"]\ns.commit()\nassert s.changed() == ["a", "b"]' },
         { name: "3,000 nested batches", code: 's = Store()\nfor i in range(3000):\n    s.begin()\n    s.set("x", i + 1)\n    s.set(f"k{i}", i)\nfor i in range(1000):\n    s.commit()\nassert s.get("x") == 3000\ns.rollback()\nassert s.get("x") == 1999\nassert s.get("k1999") == None and s.get("k1998") == 1998' },

@@ -56,10 +56,10 @@ export const problem: Problem = {
       prompt:
         "If following shortcuts would never end, raise ValueError. A long chain that does end must still work: the last test follows 5,000 shortcuts, so don't rely on a small fixed limit or on one nested call each. Passing through the same shortcut again after you've finished with it is fine, as in Part 2.",
       tests: [
+        { name: "a circle you never reach", code: 'assert walk("/", "ok", {"/a": "/a", "/ok": "/fine"}) == "/fine"' },
         { name: "points at itself", code: 'try:\n    walk("/", "a", {"/a": "/a"})\n    raised = False\nexcept ValueError:\n    raised = True\nassert raised == True' },
         { name: "two in a circle", code: 'try:\n    walk("/", "a/x", {"/a": "b", "/b": "/a"})\n    raised = False\nexcept ValueError:\n    raised = True\nassert raised == True' },
         { name: "a circle that keeps growing", code: 'try:\n    walk("/", "a", {"/a": "/a/b"})\n    raised = False\nexcept ValueError:\n    raised = True\nassert raised == True' },
-        { name: "a circle you never reach", code: 'assert walk("/", "ok", {"/a": "/a", "/ok": "/fine"}) == "/fine"' },
         { name: "back through a finished one", code: 'assert walk("/", "a/../a/z", {"/a": "/b/c", "/b/a": "/d"}) == "/d/z"\nassert walk("/", "in/in/z", {"/in": "/box", "/box/in": "/in"}) == "/box/z"' },
         { name: "5,000 shortcuts", code: 'links = {f"/l{i}": f"/l{i + 1}" for i in range(5000)}\nassert walk("/", "l0/end", links) == "/l5000/end"' },
       ],
