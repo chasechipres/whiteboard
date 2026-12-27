@@ -1,5 +1,7 @@
 // Dark unless the person picked light. The choice stays in this browser, and app/layout.tsx applies it before the
 // first paint, so a light page never flashes dark.
+import { save } from "./storage.ts";
+
 export type Theme = "dark" | "light";
 
 export const THEME_KEY = "whiteboard-theme";
@@ -21,11 +23,7 @@ export function applyTheme(theme: Theme) {
 
 export function saveTheme(theme: Theme) {
   applyTheme(theme);
-  try {
-    window.localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // Storage is off: the choice lasts until the page is closed.
-  }
+  save(THEME_KEY, theme);
 }
 
 /** Calls back when the theme changes here or in another tab. */

@@ -13,6 +13,7 @@ export const problem: Problem = {
   kind: "multipart",
   difficulty: "medium",
   topics: ["design", "hashing", "linked lists"],
+  inspiredBy: "Cache design is often reported in OpenAI coding rounds (public interview write-ups).",
   intro:
     "Build an in-memory cache for a model-serving gateway. Each part adds a requirement; the next part opens once the current tests pass.",
   starter: `class RecentCache:

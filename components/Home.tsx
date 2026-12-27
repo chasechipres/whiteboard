@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { FILTERS_KEY, NO_FILTERS, matches, readFilters, writeFilters, type Filters } from "@/lib/catalog.ts";
+import { FILTERS_KEY, NO_FILTERS, matches, readFilters, topicName, writeFilters, type Filters } from "@/lib/catalog.ts";
 import { highlight } from "@/lib/highlight.ts";
 import { weakTopics } from "@/lib/progress.ts";
 import { DEMO, REPO_URL } from "@/lib/site.ts";
+import { save } from "@/lib/storage.ts";
 import { Icon } from "./Icon.tsx";
 import { Mascot } from "./Mascot.tsx";
 import { Level, Streak, useProgress } from "./Stats.tsx";
@@ -55,11 +56,7 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
     const next = { ...filters, ...change };
     setFilters(next);
     window.history.replaceState(window.history.state, "", window.location.pathname + writeFilters(next));
-    try {
-      window.sessionStorage.setItem(FILTERS_KEY, writeFilters(next));
-    } catch {
-      // Storage is off: "All problems" goes back to the whole list.
-    }
+    save(FILTERS_KEY, writeFilters(next), "sessionStorage");
   };
 
   const partsDone = (x: Item) => Math.min(p?.problems[x.id]?.partsDone ?? 0, x.parts.length);
@@ -100,9 +97,9 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
           {solved(x) && <span className="sr-only"> (solved)</span>}
           {x.reportedAt?.length ? <span className="at" title={x.reportedAt.join(", ")}>{shortList(x.reportedAt)}</span> : null}
         </span>
-        <span className="topics">{x.topics.join(", ")}</span>
+        <span className="topics">{x.topics.map(topicName).join(", ")}</span>
         <span className="parts" role="img" aria-label={`${done} of ${x.parts.length} part${x.parts.length === 1 ? "" : "s"} done`}>
-          {x.parts.map((_, i) => (
+          {x.parts.length > 1 && x.parts.map((_, i) => (
             <span key={i} className={i < done ? "on" : ""} />
           ))}
         </span>
@@ -134,7 +131,7 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
             {(allTopicsOpen ? topics : topics.slice(0, TOPICS_SHOWN)).map((t) => (
               <li key={t.name}>
                 <button aria-pressed={filters.topic === t.name} className={t.done ? "used" : ""} onClick={() => filter({ topic: filters.topic === t.name ? "" : t.name })}>
-                  <span>{t.name}</span>
+                  <span>{topicName(t.name)}</span>
                   {t.review && <span className="review" title="You used more hints here">review</span>}
                   <span className="count" aria-label={`${t.done} of ${t.total} solved`}>{t.done}/{t.total}</span>
                 </button>
@@ -179,11 +176,11 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
         </section>
 
         <div className="filters" role="search">
-          <label className="search">
+          <label className="searchbox">
             <Icon name="search" size={17} />
             <input type="search" aria-label="Search problems" placeholder="Search" value={filters.q} onChange={(e) => filter({ q: e.target.value })} />
           </label>
-          <Select className="narrow-only" label="Topic" value={filters.topic} onChange={(topic) => filter({ topic })} options={[["", "Any topic"], ...topics.map((t): [string, string] => [t.name, t.review ? `${t.name} (review)` : t.name])]} />
+          <Select className="narrow-only" label="Topic" value={filters.topic} onChange={(topic) => filter({ topic })} options={[["", "Any topic"], ...topics.map((t): [string, string] => [t.name, t.review ? `${topicName(t.name)} (review)` : topicName(t.name)])]} />
           <Select label="Kind" value={filters.kind} onChange={(kind) => filter({ kind })} options={[["", "Any kind"], ...KINDS.map((k): [string, string] => [k.kind, k.title])]} />
           <Select label="Difficulty" value={filters.level} onChange={(level) => filter({ level })} options={[["", "Any difficulty"], ["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]]} />
           {companies.length > 0 && (

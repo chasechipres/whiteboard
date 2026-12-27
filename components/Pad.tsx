@@ -9,9 +9,10 @@ import { OwnInput } from "./OwnInput.tsx";
 import { Results } from "./Results.tsx";
 import { Mascot } from "./Mascot.tsx";
 import { ThemeToggle, useTheme } from "./ThemeToggle.tsx";
-import { FILTERS_KEY } from "@/lib/catalog.ts";
+import { FILTERS_KEY, topicName } from "@/lib/catalog.ts";
 import { startingInput } from "@/lib/ownInput.ts";
 import { PANES_KEY, defaultPanes, readPanes, type Pane, type Side } from "@/lib/panes.ts";
+import { readSaved, save } from "@/lib/storage.ts";
 import { NOT_RUNNING, PyRunner, type PyStatus, type RunTest } from "@/lib/runner.ts";
 import { DEMO } from "@/lib/site.ts";
 import { getReplay } from "@/lib/replays/index.ts";
@@ -179,19 +180,15 @@ export function Pad({ problem }: { problem: Problem }) {
     setSeenHints(hints.length);
     setRuns(pp.runs ?? []);
     setInput(pp.input ?? startingInput(problem, Math.min(pp.partsDone, problem.parts.length - 1)));
-    setAllProblems(`/${window.sessionStorage.getItem(FILTERS_KEY) ?? ""}`);
+    setAllProblems(`/${readSaved(FILTERS_KEY, "sessionStorage") ?? ""}`);
   }, [problem]);
 
   // Before the first paint in the browser, so saved panel sizes don't jump into place.
-  useLayoutEffect(() => setPanes(readPanes(window.localStorage.getItem(PANES_KEY))), []);
+  useLayoutEffect(() => setPanes(readPanes(readSaved(PANES_KEY))), []);
   const setPane = (side: Side, pane: Pane) => {
     const next = { ...panes, [side]: pane };
     setPanes(next);
-    try {
-      window.localStorage.setItem(PANES_KEY, JSON.stringify(next));
-    } catch {
-      // Storage is off: the sizes last until the page is closed.
-    }
+    save(PANES_KEY, JSON.stringify(next));
   };
 
   const editInput = (next: string) => {
@@ -720,7 +717,7 @@ export function Pad({ problem }: { problem: Problem }) {
             {foldButton("left", "the problem")}
           </div>
           <p className="meta">
-            <span className="difficulty">{problem.difficulty}</span> · {problem.topics.join(", ")}
+            <span className="difficulty">{problem.difficulty}</span> · {problem.topics.map(topicName).join(", ")}
           </p>
           {problem.inspiredBy && <p className="meta small">{problem.inspiredBy}</p>}
           <p>{problem.intro}</p>
@@ -772,6 +769,7 @@ export function Pad({ problem }: { problem: Problem }) {
               renderLineHighlight: "all",
               minimap: { enabled: false },
               overviewRulerLanes: 0,
+              scrollbar: { horizontalScrollbarSize: 8, verticalScrollbarSize: 8 },
               quickSuggestions: false,
               suggestOnTriggerCharacters: false,
               wordBasedSuggestions: "off",

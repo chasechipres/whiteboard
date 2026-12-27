@@ -11,7 +11,7 @@ import { playToTimesUp, pythonReady, showPanel } from "./interview.ts";
 import { ALMOST_PROGRESS, seed } from "./seed.ts";
 
 const docs = join(import.meta.dirname, "..", "docs", "screenshots", "mobile");
-const out = join(import.meta.dirname, "..", "docs", "screenshots", "looks");
+const out = join(import.meta.dirname, "..", "test-results", "mobile-audit");
 mkdirSync(docs, { recursive: true });
 mkdirSync(out, { recursive: true });
 const forReadme = "iphone-15";
@@ -48,7 +48,8 @@ async function measure(page: Page, vw: number) {
     }
     const small: string[] = [];
     for (const el of Array.from(document.querySelectorAll("a, button, input, select"))) {
-      const r = el.getBoundingClientRect();
+      // A problem's link covers its whole row.
+      const r = (el.closest(".problem .name")?.closest(".problem") ?? el).getBoundingClientRect();
       if (r.width && r.height && (r.height < 44 || r.width < 44)) small.push(`${label(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
     return { screenWidth: vw, pageWidth: document.documentElement.scrollWidth, wide: wide.slice(0, 20), small };
@@ -81,7 +82,7 @@ for (const { phone, theme } of runs) {
     await shot("problem");
     await showPanel(page, "Code");
     await page.getByRole("button", { name: /Run tests/ }).click();
-    await expect(page.locator(".result.fail")).toBeVisible();
+    await expect(page.locator(".result.fail").first()).toBeVisible();
     await shot("code", true);
     await showPanel(page, "Tests");
     await shot("tests");

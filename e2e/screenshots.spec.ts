@@ -7,7 +7,7 @@ import { minutesIn, playToTimesUp, pythonReady } from "./interview.ts";
 import { ALMOST_PROGRESS, seed } from "./seed.ts";
 
 const docs = join(import.meta.dirname, "..", "docs");
-const looks = join(import.meta.dirname, "..", "docs", "screenshots", "looks");
+const looks = join(import.meta.dirname, "..", "test-results", "looks");
 mkdirSync(join(docs, "screenshots"), { recursive: true });
 
 const run = async (page: Page) => {
@@ -42,9 +42,10 @@ for (const theme of ["dark", "light"] as const) {
     await run(page);
     await page.getByRole("button", { name: /Nudge hint/ }).click();
     await expect(page.locator(".bubble")).toHaveCount(1);
+    await run(page);
     await page.getByRole("button", { name: /Concept hint/ }).click();
     await expect(page.locator(".bubble")).toHaveCount(2);
-    await run(page);
+    await page.mouse.move(700, 450); // off the buttons
     await page.waitForTimeout(400);
     await page.screenshot({ path: name("practice") });
     for (const [width, height] of [[1280, 760], [1024, 768]]) {

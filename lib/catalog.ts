@@ -6,6 +6,9 @@ export type Filters = { q: string; topic: string; kind: string; level: string; c
 export const FILTERS_KEY = "whiteboard-filters";
 export const NO_FILTERS: Filters = { q: "", topic: "", kind: "", level: "", company: "" };
 
+/** Topics are lower case in the data. The one made of initials reads better in capitals. */
+export const topicName = (topic: string) => (topic === "bfs/dfs" ? "BFS/DFS" : topic);
+
 /** Every word typed has to appear in the title, a topic or a company. */
 export function matches(item: CatalogItem, f: Filters): boolean {
   if (f.topic && !item.topics.includes(f.topic)) return false;

@@ -32,13 +32,13 @@ export async function seed(page: Page, theme: Theme = "dark", problems: Record<s
   );
 }
 
-/** An attempt at merging windows that forgets a window can sit inside another. One of its five tests fails. */
+/** An attempt at merging windows that forgets to sort them first. Two of its five tests fail. */
 export const ALMOST = `def merge_windows(windows: list[tuple[int, int]]) -> list[tuple[int, int]]:
     """Merge overlapping or touching windows; return them sorted by start."""
     merged = []
-    for start, end in sorted(windows):
+    for start, end in windows:
         if merged and start <= merged[-1][1]:
-            merged[-1] = (merged[-1][0], end)
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
         else:
             merged.append((start, end))
     return merged
