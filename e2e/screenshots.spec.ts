@@ -65,6 +65,15 @@ for (const theme of ["dark", "light"] as const) {
     await page.screenshot({ path: look("folded") });
   });
 
+  test(`${theme}: no page here`, async ({ page }) => {
+    await seed(page, theme);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("practice/no-such-problem/");
+    await page.screenshot({ path: look("no-page") });
+    await page.setViewportSize({ width: 393, height: 852 });
+    await page.screenshot({ path: look("no-page-phone") });
+  });
+
   test(`${theme}: a build with parts, before anything runs`, async ({ page }) => {
     await seed(page, theme);
     await page.setViewportSize({ width: 1440, height: 900 });
