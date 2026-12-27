@@ -7,7 +7,7 @@ import { minutesIn, playToTimesUp, pythonReady } from "./interview.ts";
 import { ALMOST_PROGRESS, seed } from "./seed.ts";
 
 const docs = join(import.meta.dirname, "..", "docs");
-const looks = join(import.meta.dirname, "..", "test-results", "looks");
+const looks = join(import.meta.dirname, "..", "docs", "screenshots", "looks");
 mkdirSync(join(docs, "screenshots"), { recursive: true });
 
 const run = async (page: Page) => {
@@ -131,4 +131,15 @@ test("replay video", async ({ browser }) => {
   const video = page.video()!;
   await context.close();
   renameSync(await video.path(), join(docs, ".video", "replay.webm"));
+});
+
+test("temporary: solved summary", async ({ page }) => {
+  await seed(page, "dark", { "merge-windows": { partsDone: 1, hintLevels: [0], xpEarned: 20 } });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("practice/merge-windows/");
+  await page.getByRole("button", { name: "Interview mode" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "End interview" }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(looks, "solved-summary.png") });
 });
