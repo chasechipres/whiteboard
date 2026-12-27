@@ -1,0 +1,108 @@
+{
+  "home": {
+    "screenWidth": 375,
+    "pageWidth": 375,
+    "wide": [],
+    "small": [
+      "a \"Recently Used Cache\" 158x23",
+      "a \"Versioned Config Store\" 168x23",
+      "a \"Fault-Tolerant Work Queue\" 194x23",
+      "a \"Line-Up Board\" 103x23",
+      "a \"Credit Ledger\" 101x23",
+      "a \"Tiny Tables\" 79x23",
+      "a \"Linked Cells\" 86x23",
+      "a \"Durable Notes\" 104x23",
+      "a \"Site Crawler\" 89x23",
+      "a \"Request Limiter\" 116x23",
+      "a \"Usage Bill\" 72x23",
+      "a \"Payment Matcher\" 132x23",
+      "a \"Store with Second Thoughts\" 209x23",
+      "a \"Path Walker\" 88x23",
+      "a \"Resumable Reader\" 138x23",
+      "a \"Matching Orders\" 123x23",
+      "a \"Longest Calm Stretch\" 162x23",
+      "a \"Busy Rack Groups\" 132x23",
+      "a \"Merge Maintenance Windows\" 215x23",
+      "a \"Unclosed Blocks\" 121x23",
+      "a \"Same-Part Kits\" 111x23",
+      "a \"Smudged Badge\" 124x23",
+      "a \"Longest Cable Run\" 137x23",
+      "a \"Noisiest Services\" 124x23",
+      "a \"Bypass One Stage\" 135x23",
+      "a \"Wrapped Log\" 97x23",
+      "a \"Smallest Nightly Limit\" 161x23",
+      "a \"Startup Order\" 103x23",
+      "a \"Only Tested Settings\" 154x23",
+      "a \"Firmware Spread\" 125x23",
+      "a \"Docking Bays\" 98x23",
+      "a \"Next Busier Hour\" 122x23",
+      "a \"Closest Shared Lead\" 152x23",
+      "a \"Menu to Text and Back\" 167x23",
+      "a \"Flip the Convoy\" 112x23",
+      "a \"Merge Shard Feeds\" 144x23",
+      "a \"Live Median Latency\" 149x23",
+      "a \"Split the Hashtag\" 128x23",
+      "a \"Best-Paid Bookings\" 140x23",
+      "a \"Peak in Every Window\" 157x23",
+      "a \"Trace the Code\" 112x23",
+      "a \"Best Exchange Route\" 158x23",
+      "a \"Raffle Pool\" 79x23",
+      "a \"Command Bar Suggestions\" 200x23",
+      "a \"How it works\" 86x17"
+    ]
+  },
+  "problem": {
+    "screenWidth": 375,
+    "pageWidth": 375,
+    "wide": [],
+    "small": [
+      "button.btn.ghost \"Watch a replay\" 39x44",
+      "button.btn \"Interview mode\" 40x44"
+    ]
+  },
+  "code": {
+    "screenWidth": 375,
+    "pageWidth": 375,
+    "wide": [],
+    "small": [
+      "button.btn.ghost \"Watch a replay\" 39x44",
+      "button.btn \"Interview mode\" 40x44"
+    ]
+  },
+  "tests": {
+    "screenWidth": 375,
+    "pageWidth": 375,
+    "wide": [],
+    "small": [
+      "button.btn.ghost \"Watch a replay\" 39x44",
+      "button.btn \"Interview mode\" 40x44"
+    ]
+  },
+  "your-input": {
+    "screenWidth": 375,
+    "pageWidth": 375,
+    "wide": [],
+    "small": [
+      "button.btn.ghost \"Watch a replay\" 39x44",
+      "button.btn \"Interview mode\" 40x44"
+    ]
+  },
+  "coach": {
+    "screenWidth": 375,
+    "pageWidth": 375,
+    "wide": [],
+    "small": [
+      "button.btn.ghost \"Watch a replay\" 39x44",
+      "button.btn \"Interview mode\" 40x44",
+      "a \"How it works\" 81x16"
+    ]
+  },
+  "interview": {
+    "screenWidth": 375,
+    "pageWidth": 375,
+    "wide": [],
+    "small": [
+      "button.btn \"Interview mode\" 40x44"
+    ]
+  }
+}
