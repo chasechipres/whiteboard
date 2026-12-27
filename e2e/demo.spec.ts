@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { getProblem } from "../lib/problems/index.ts";
+import { getProblem, PROBLEMS } from "../lib/problems/index.ts";
 import { minutesIn, playToTimesUp } from "./interview.ts";
 
 /** Opens a problem with this code already in the editor, the way saved progress restores it. */
@@ -21,7 +21,7 @@ async function openWithCode(page: Page, id: string, code: string) {
 test("home lists the problems and says it's a demo", async ({ page }) => {
   await page.goto("");
   await expect(page.getByRole("note")).toContainText("Demo");
-  await expect(page.locator(".card.problem:not(.replay-card)")).toHaveCount(7);
+  await expect(page.locator(".card.problem:not(.replay-card)")).toHaveCount(PROBLEMS.length);
   await expect(page.locator(".replay-card")).toHaveCount(3);
 });
 
