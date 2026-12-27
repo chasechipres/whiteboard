@@ -11,7 +11,7 @@ import { playToTimesUp, pythonReady, showPanel } from "./interview.ts";
 import { ALMOST_PROGRESS, seed } from "./seed.ts";
 
 const docs = join(import.meta.dirname, "..", "docs", "screenshots", "mobile");
-const out = join(import.meta.dirname, "..", "test-results", "mobile-audit");
+const out = join(import.meta.dirname, "..", "docs", "screenshots", "looks");
 mkdirSync(docs, { recursive: true });
 mkdirSync(out, { recursive: true });
 const forReadme = "iphone-15";

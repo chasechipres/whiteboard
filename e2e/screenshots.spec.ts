@@ -7,7 +7,7 @@ import { minutesIn, playToTimesUp, pythonReady } from "./interview.ts";
 import { ALMOST_PROGRESS, seed } from "./seed.ts";
 
 const docs = join(import.meta.dirname, "..", "docs");
-const looks = join(import.meta.dirname, "..", "test-results", "looks");
+const looks = join(import.meta.dirname, "..", "docs", "screenshots", "looks");
 mkdirSync(join(docs, "screenshots"), { recursive: true });
 
 const run = async (page: Page) => {
