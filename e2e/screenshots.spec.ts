@@ -82,6 +82,24 @@ for (const theme of ["dark", "light"] as const) {
     await page.screenshot({ path: look("parts") });
   });
 
+  test(`${theme}: a replay, paused`, async ({ page }) => {
+    await seed(page, theme);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("practice/merge-windows/?replay=1");
+    await page.getByRole("button", { name: "Pause" }).click();
+    await page.getByRole("slider").press("End");
+    await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: look("replay-end") });
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Previous step" }).click();
+    await page.mouse.move(700, 300);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: look("replay") });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: look("replay-1024") });
+  });
+
   test(`${theme}: an interview running low, then its summary`, async ({ page }) => {
     await seed(page, theme, ALMOST_PROGRESS);
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -126,7 +144,7 @@ test("replay video", async ({ browser }) => {
   await page.goto("practice/merge-windows/");
   await pythonReady(page);
   await page.getByRole("button", { name: /Watch a replay/ }).click();
-  await expect(page.locator(".replay-pill")).toHaveText("Replay finished", { timeout: 90_000 });
+  await expect(page.getByRole("button", { name: "Play again" })).toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(2500);
   const video = page.video()!;
   await context.close();

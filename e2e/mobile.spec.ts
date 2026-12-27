@@ -61,6 +61,23 @@ test("a replay brings the coach's hint into view", async ({ page }) => {
   await expect(page.locator(".bubble")).toHaveCount(1, { timeout: 90_000 });
   await expect(page.locator(".bubble").first()).toBeInViewport();
   await fitsTheScreen(page);
+  // The controls stay put while the panel above them follows the replay.
+  const controls = page.getByRole("region", { name: "Replay controls" });
+  for (const name of [/Previous step/, /^Pause$/, /Next step/, /Exit replay/]) {
+    await tallEnoughToTap(page, name);
+    expect((await page.getByRole("button", { name }).boundingBox())?.width, `${name} is narrower than 44px`).toBeGreaterThanOrEqual(44);
+  }
+  await page.getByRole("button", { name: "Pause" }).tap();
+  await expect(controls).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Previous step" }).tap();
+  await expect(page.locator(".replay-at")).toContainText("Run 2");
+  await expect(page.locator(".monaco-editor:visible").first()).toBeInViewport();
+  await expect(page.locator(".result.fail").first()).toBeInViewport();
+  await expect(controls).toBeInViewport({ ratio: 1 });
+  const line = (await page.getByRole("slider").boundingBox())!;
+  await page.touchscreen.tap(line.x + line.width - 4, line.y + line.height / 2);
+  await expect(page.locator(".replay-at")).toContainText("Run 4");
+  await fitsTheScreen(page);
 });
 
 test("time's up brings the interview summary into view", async ({ page }) => {

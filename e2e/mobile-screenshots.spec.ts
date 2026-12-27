@@ -95,6 +95,15 @@ for (const { phone, theme } of runs) {
     await expect(page.locator(".bubble")).toHaveCount(1);
     await shot("coach", theme === "dark");
 
+    await page.goto("practice/merge-windows/?replay=1");
+    await page.getByRole("button", { name: "Pause" }).click();
+    await page.getByRole("slider").press("End");
+    await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Previous step" }).click();
+    await shot("replay-hint");
+    await page.getByRole("button", { name: "Previous step" }).click();
+    await shot("replay-code");
+
     await playToTimesUp(page);
     await shot("interview", theme === "dark");
     writeFileSync(join(out, `${label}-report.json`), JSON.stringify(report, null, 2));

@@ -82,6 +82,10 @@ Spacing is in steps of 4px, with 2px nudges inside small controls.
 - **Interview:** the timer sits in the top bar next to **End interview**. The summary shows above the problem when it
   ends and stays until it's closed: how it ended, one line of facts, and a row per part. Parts
   passed earlier say so. No red and no score.
+- **Replay** (`components/ReplayBar.tsx`): the controls are one row along the bottom of the page, under every panel. Previous
+  step, a coral play or pause button, next step, the line, where you are ("4 of 9 Writing code") and **Exit replay**. The
+  line is coral up to the current moment, with a gray mark for each run and an indigo one for each hint. Stepping and
+  dragging pause it. At the end, play becomes **Play again**.
 - **No page here** (`app/not-found.tsx`): the brand and theme switch on top, then Dart at 64px, one line and one button,
   centered.
 - **Toast:** for passing only, gone after 4 seconds. Errors stay in the results, where the person is looking.
@@ -106,7 +110,8 @@ Spacing is in steps of 4px, with 2px nudges inside small controls.
 Checked in CI at 360px (`e2e/mobile.spec.ts`): nothing wider than the screen, main buttons 44px tall.
 - **860px and under:** the problem page shows one panel at a time, picked from the bar along the bottom: Problem, Code,
   Tests, Coach. Code keeps the score, Run and the first failure under the editor. Coach shows a count when something new
-  is there. Panels don't resize or fold. On home, topics become a filter.
+  is there. Panels don't resize or fold. On home, topics become a filter. A replay's controls sit above that bar in two
+  rows, with the line across the full width.
 - **480px and under:** the replay and interview buttons show just their icons, with their names kept for screen readers.
 - **Sideways phones:** both bars get shorter, so the code keeps the height.
 - Text boxes are 16px, because smaller ones make an iPhone zoom in.

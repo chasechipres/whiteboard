@@ -1,5 +1,6 @@
 "use client";
 // Progress lives in this browser's localStorage. No account needed yet.
+import { firstFailure, type RunOutcome } from "./runner.ts";
 import type { HintLevel, HintResponse, Problem } from "./types.ts";
 
 /** A hint the coach has shown, as it appears in the panel. */
@@ -167,6 +168,17 @@ export function restoreHints(problem: Problem, pp: ProblemProgress): CoachMsg[] 
 }
 
 const RUNS_KEPT = 30;
+
+/** A run's line in the history. `before` is the failure the run before it ended on. */
+export function markRun(o: RunOutcome, before: string | null, at: Pick<RunMark, "part" | "total" | "after">): Omit<RunMark, "n"> {
+  const failing = firstFailure(o);
+  return {
+    ...at,
+    passed: o.results.filter((r) => r.passed).length,
+    ...(failing !== null && failing === before && { same: true }),
+    ...((o.compileError || o.timedOut) && { stopped: o.compileError ? "error" : "slow" }),
+  };
+}
 
 /** Adds a run to a problem's history and returns it with its number. */
 export function addRun(runs: RunMark[], run: Omit<RunMark, "n">): RunMark[] {

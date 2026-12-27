@@ -6,6 +6,7 @@ import { CoachPanel } from "./CoachPanel.tsx";
 import { Divider } from "./Divider.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { OwnInput } from "./OwnInput.tsx";
+import { ReplayBar, ReplayCode, usePlayer } from "./ReplayBar.tsx";
 import { Results } from "./Results.tsx";
 import { Mascot } from "./Mascot.tsx";
 import { ThemeToggle, useTheme } from "./ThemeToggle.tsx";
@@ -13,10 +14,10 @@ import { FILTERS_KEY, topicName } from "@/lib/catalog.ts";
 import { startingInput } from "@/lib/ownInput.ts";
 import { PANES_KEY, defaultPanes, readPanes, type Pane, type Side } from "@/lib/panes.ts";
 import { readSaved, save } from "@/lib/storage.ts";
-import { NOT_RUNNING, PyRunner, type PyStatus, type RunTest } from "@/lib/runner.ts";
+import { NOT_RUNNING, NO_RUN, PyRunner, firstFailure, readRun, type PyStatus, type RunOutcome, type RunTest } from "@/lib/runner.ts";
 import { DEMO } from "@/lib/site.ts";
 import { getReplay } from "@/lib/replays/index.ts";
-import { typingFrames } from "@/lib/replays/typing.ts";
+import { Player } from "@/lib/replays/player.ts";
 import type { Replay, ReplayStep } from "@/lib/replays/types.ts";
 import { Countdown } from "./Countdown.tsx";
 import { InterviewSummary } from "./InterviewSummary.tsx";
@@ -26,13 +27,14 @@ import {
   addRun,
   countAttempt,
   loadProgress,
+  markRun,
   partXp,
   problemProgress,
   restoreHints,
   saveProgress,
   today,
   touchStreak,
-  type CoachMsg as SavedHint,
+  type CoachMsg,
   type RunMark,
 } from "@/lib/progress.ts";
 import {
@@ -40,15 +42,7 @@ import {
   type HintRequest,
   type HintResponse,
   type Problem,
-  type TestResult,
 } from "@/lib/types.ts";
-
-type CoachMsg = SavedHint & {
-  /** Shown by a replay, and cleared when it ends. */
-  replay?: boolean;
-};
-
-type ShownRun = RunMark & { replay?: boolean };
 
 /** What the "Your input" tab last ran. */
 export type Ran = { value?: string | null; error?: string; printed?: string };
@@ -62,16 +56,11 @@ const VIEWS: { view: View; name: string; icon: IconName | null }[] = [
   { view: "coach", name: "Coach", icon: null },
 ];
 
-/** What the coach is told about the last run. */
-type RunOutcome = { results: TestResult[]; compileError: string | null; timedOut: boolean };
-
 type CoachStatus = { source: "claude-code" | "written"; detail: string };
 
 const IDLE_MS = 90_000;
-const TYPE_MS = 28;
 /** Minutes left when the interview timer turns red. */
 const LOW_MINUTES = 5;
-const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 function bringIntoView(el: Element) {
   const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -117,6 +106,27 @@ const EDITOR_THEMES = {
   }),
 };
 
+const EDITOR_OPTIONS = {
+  fontSize: 14,
+  fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
+  lineHeight: 22,
+  fontLigatures: false,
+  padding: { top: 14 },
+  renderLineHighlight: "all",
+  minimap: { enabled: false },
+  overviewRulerLanes: 0,
+  scrollbar: { horizontalScrollbarSize: 8, verticalScrollbarSize: 8 },
+  quickSuggestions: false,
+  suggestOnTriggerCharacters: false,
+  wordBasedSuggestions: "off",
+  parameterHints: { enabled: false },
+  tabSize: 4,
+  scrollBeyondLastLine: false,
+  automaticLayout: true,
+  ariaLabel: "Python code",
+} as const;
+const REPLAY_OPTIONS = { ...EDITOR_OPTIONS, readOnly: true, ariaLabel: "The replay's Python code" };
+
 export function Pad({ problem }: { problem: Problem }) {
   const runner = useRef<PyRunner | null>(null);
   const [python, setPython] = useState<PyStatus>("loading");
@@ -124,15 +134,11 @@ export function Pad({ problem }: { problem: Problem }) {
   const [unlocked, setUnlocked] = useState(0); // index of the current (highest open) part
   const [partsDone, setPartsDone] = useState(0);
   const [hintLevels, setHintLevels] = useState<number[]>(() => problem.parts.map(() => 0));
-  const [results, setResults] = useState<TestResult[]>([]);
-  const [compileError, setCompileError] = useState<string | null>(null);
-  const [stdout, setStdout] = useState("");
-  const [runNote, setRunNote] = useState<string | null>(null);
-  const [timedOut, setTimedOut] = useState(false);
+  const [outcome, setOutcome] = useState(NO_RUN);
   const [running, setRunning] = useState(false);
   const [tab, setTab] = useState<"tests" | "input" | "output">("tests");
   const [view, setView] = useState<View>("problem");
-  const [runs, setRuns] = useState<ShownRun[]>([]);
+  const [runs, setRuns] = useState<RunMark[]>([]);
   const [input, setInput] = useState(() => startingInput(problem, 0));
   const [ran, setRan] = useState<Ran | null>(null);
   const [panes, setPanes] = useState(defaultPanes);
@@ -149,8 +155,10 @@ export function Pad({ problem }: { problem: Problem }) {
   const interview = !!session && session.endedAt === null;
   const [minutesLeft, setMinutesLeft] = useState(INTERVIEW_MINUTES);
   const summary = useRef<HTMLElement>(null);
-  const [replay, setReplay] = useState<Replay | null>(null);
-  const [replayDone, setReplayDone] = useState(false);
+  // While a replay is on, the page shows its scene instead of the visitor's own code, runs and hints, which stay as they are.
+  const [player, setPlayer] = useState<Player | null>(null);
+  const playing = useRef<Player | null>(null);
+  const scene = usePlayer(player, (p) => p.scene);
   const [recording, setRecording] = useState(false);
 
   // The last edit or finished run. The idle nudge counts from here.
@@ -158,9 +166,6 @@ export function Pad({ problem }: { problem: Problem }) {
   const lastFailing = useRef<string | null>(null);
   const codeRef = useRef(code);
   codeRef.current = code;
-  // A replay drives the editor and the tests; while it plays, nothing is saved and no XP is earned.
-  const replaying = useRef(false);
-  const replayToken = useRef(0);
   // Ends when the page is left, so a live hint nobody will read stops using the Claude plan.
   const leaving = useRef<AbortController | null>(null);
   // Recording (local only, ?record in the URL): code snapshots, runs and hints, saved as a replay file.
@@ -228,7 +233,7 @@ export function Pad({ problem }: { problem: Problem }) {
 
   const record = useCallback((step: ReplayStep) => {
     const r = recorder.current;
-    if (!r || replaying.current) return;
+    if (!r) return;
     const now = Date.now();
     r.steps.push({ ...step, wait: Math.min(3000, Math.max(400, now - r.last)) });
     r.last = now;
@@ -283,7 +288,7 @@ export function Pad({ problem }: { problem: Problem }) {
         results: latest.results,
         compileError: latest.compileError ?? undefined,
         timedOut: latest.timedOut,
-        earlierHints: coachRef.current.filter((m) => m.part === unlocked && !m.replay).map((m) => m.text),
+        earlierHints: coachRef.current.filter((m) => m.part === unlocked).map((m) => m.text),
         trigger,
       };
       const written: HintResponse = { hint: problem.parts[unlocked].hints[level - 1], level, source: "written" };
@@ -307,7 +312,7 @@ export function Pad({ problem }: { problem: Problem }) {
           res = { ...written, note: "Couldn't reach the coach, so this is a written hint." };
         }
       }
-      const shown: SavedHint = { part: unlocked, level, text: res.hint, source: res.source, auto: trigger !== "button", note: res.note };
+      const shown: CoachMsg = { part: unlocked, level, text: res.hint, source: res.source, auto: trigger !== "button", note: res.note };
       setCoach((c) => [...c, shown]);
       const p = loadProgress();
       const pp = problemProgress(p, problem.id, problem.parts.length);
@@ -322,7 +327,7 @@ export function Pad({ problem }: { problem: Problem }) {
 
   const autoNudge = useCallback(
     (trigger: "repeat-fail" | "idle", latest: RunOutcome) => {
-      if (interview || replaying.current || hintLevels[unlocked] > 0) return;
+      if (interview || player || hintLevels[unlocked] > 0) return;
       const key = `${unlocked}:${trigger}`;
       const p = loadProgress();
       const pp = problemProgress(p, problem.id, problem.parts.length);
@@ -332,17 +337,17 @@ export function Pad({ problem }: { problem: Problem }) {
       saveProgress(p);
       void requestHint(1, trigger, latest);
     },
-    [problem, interview, hintLevels, unlocked, requestHint],
+    [problem, interview, player, hintLevels, unlocked, requestHint],
   );
 
   // Idle trigger: 90 seconds with no edits or runs while the current part is failing.
   useEffect(() => {
     const t = setInterval(() => {
-      const failing = results.some((r) => r.part === unlocked && !r.passed) || !!compileError || timedOut;
-      if (failing && !running && !asking && Date.now() - lastActive.current > IDLE_MS) autoNudge("idle", { results, compileError, timedOut });
+      const failing = outcome.results.some((r) => r.part === unlocked && !r.passed) || !!outcome.compileError || outcome.timedOut;
+      if (failing && !running && !asking && Date.now() - lastActive.current > IDLE_MS) autoNudge("idle", outcome);
     }, 5000);
     return () => clearInterval(t);
-  }, [results, compileError, timedOut, unlocked, running, asking, autoNudge]);
+  }, [outcome, unlocked, running, asking, autoNudge]);
 
   const recordPass = useCallback(
     (partIdx: number) => {
@@ -374,71 +379,40 @@ export function Pad({ problem }: { problem: Problem }) {
 
   const run = useCallback(async () => {
     if (!runner.current || running) return;
-    const inReplay = replaying.current;
     const runIn = interview ? session : null;
     recordCode();
     record({ wait: 0, type: "run" });
     setRunning(true);
-    setResults([]);
-    setCompileError(null);
-    setTimedOut(false);
-    setStdout("");
-    setRunNote(null);
+    setOutcome(NO_RUN);
     setTab("tests");
-    const collected: TestResult[] = [];
-    let compile: string | null = null;
-    let stopped = false;
+    let o = NO_RUN;
     await runner.current.run(codeRef.current, tests, (e) => {
-      if (e.type === "test") {
-        collected.push(e.result);
-        setResults([...collected]);
-      } else if (e.type === "compile") {
-        compile = e.error;
-        setCompileError(e.error);
-      } else if (e.type === "stdout") setStdout(e.text);
-      else if (e.type === "timeout") {
-        stopped = true;
-        setTimedOut(true);
-        setRunNote(`Stopped after ${e.seconds} seconds. Look for an infinite loop or an approach that's too slow for the big test.`);
-      } else if (e.type === "fatal") setRunNote(e.error);
+      o = readRun(o, e);
+      setOutcome(o);
     });
     setRunning(false);
     lastActive.current = Date.now();
     // Repeat-fail trigger, and a line in the history: the same first failure twice in a row.
-    const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (stopped ? "timeout" : null);
+    const firstFail = firstFailure(o);
     const same = firstFail !== null && firstFail === lastFailing.current;
-    const mark = (after: number): Omit<RunMark, "n"> => ({
-      part: unlocked,
-      passed: collected.filter((r) => r.passed).length,
-      total: tests.length,
-      ...(same && { same }),
-      ...((compile || stopped) && { stopped: compile ? "error" : "slow" }),
-      after,
-    });
-    if (inReplay) setRuns((all) => addRun(all, mark(coachRef.current.filter((m) => m.replay).length)).map((x, i, l) => (i === l.length - 1 ? { ...x, replay: true } : x)));
-    if (!inReplay && (collected.length || compile || stopped)) {
+    if (o.results.length || o.compileError || o.timedOut) {
       const p = loadProgress();
       countAttempt(p, problem, unlocked);
       const pp = problemProgress(p, problem.id, problem.parts.length);
-      pp.runs = addRun(pp.runs ?? [], mark(pp.hints?.filter((h) => h.part === unlocked).length ?? 0));
+      pp.runs = addRun(pp.runs ?? [], markRun(o, lastFailing.current, { part: unlocked, total: tests.length, after: pp.hints?.filter((h) => h.part === unlocked).length ?? 0 }));
       p.problems[problem.id] = pp;
       saveProgress(p);
       setRuns(pp.runs);
       // A run started before the end still counts, even if it finishes after.
-      if (runIn) setSession((s) => (s?.startedAt === runIn.startedAt ? recordRun(s, problem.parts, collected, Date.now()) : s));
+      if (runIn) setSession((s) => (s?.startedAt === runIn.startedAt ? recordRun(s, problem.parts, o.results, Date.now()) : s));
     }
 
     const currentTests = tests.filter((t) => t.part === unlocked);
-    const currentPassed = !compile && !stopped && currentTests.every((t) => collected.find((r) => r.name === t.name && r.part === t.part)?.passed);
-    const earlierBroken = collected.some((r) => r.part < unlocked && !r.passed);
+    const currentPassed = !o.compileError && !o.timedOut && currentTests.every((t) => o.results.find((r) => r.name === t.name && r.part === t.part)?.passed);
+    const earlierBroken = o.results.some((r) => r.part < unlocked && !r.passed);
 
     if (currentPassed && !earlierBroken) {
       lastFailing.current = null;
-      if (inReplay) {
-        setToast("All tests pass. Exit the replay to try it yourself.");
-        setTimeout(() => setToast(null), 4000);
-        return;
-      }
       const gained = recordPass(unlocked);
       const last = unlocked === problem.parts.length - 1;
       if (gained) {
@@ -452,10 +426,10 @@ export function Pad({ problem }: { problem: Problem }) {
 
     if (currentPassed) {
       const last = unlocked === problem.parts.length - 1;
-      setRunNote(`Part ${unlocked + 1} passes, but an earlier part is failing again. Fix its red test to ${last ? "finish" : `open part ${unlocked + 2}`}.`);
+      setOutcome({ ...o, note: `Part ${unlocked + 1} passes, but an earlier part is failing again. Fix its red test to ${last ? "finish" : `open part ${unlocked + 2}`}.` });
     }
 
-    if (same) autoNudge("repeat-fail", { results: collected, compileError: compile, timedOut: stopped });
+    if (same) autoNudge("repeat-fail", o);
     lastFailing.current = firstFail;
   }, [running, tests, unlocked, problem, interview, session, recordPass, autoNudge, record, recordCode]);
 
@@ -477,89 +451,71 @@ export function Pad({ problem }: { problem: Problem }) {
     lastActive.current = Date.now();
   };
 
-  const retryPython = () => {
-    setRunNote(null);
-    runner.current?.retry();
-  };
-
-  const runRef = useRef(run);
-  runRef.current = run;
-
-  const playReplay = useCallback(
-    async (r: Replay) => {
-      flushCode();
-      const token = ++replayToken.current;
-      const alive = () => replayToken.current === token;
-      replaying.current = true;
-      setReplay(r);
-      setReplayDone(false);
-      setCoach((c) => c.filter((m) => !m.replay));
-      setRuns([]);
-      lastFailing.current = null;
-      setTab("tests");
-      setResults([]);
-      setCompileError(null);
-      setTimedOut(false);
-      setRunNote(null);
-      let current = problem.starter;
-      codeRef.current = current;
-      setCode(current);
-      for (const step of r.steps) {
-        await sleep(step.wait);
-        if (!alive()) return;
-        if (step.type === "code") {
-          setView("code");
-          for (const frame of typingFrames(current, step.code)) {
-            codeRef.current = frame;
-            setCode(frame);
-            await sleep(TYPE_MS);
-            if (!alive()) return;
-          }
-          current = step.code;
-        } else if (step.type === "run") {
-          setView("code");
-          await sleep(50); // let the last frame render before the run reads it
-          await runRef.current();
-        } else {
-          setCoach((c) => [...c, { part: 0, level: step.level, text: step.text, source: step.source, auto: step.auto, replay: true }]);
-          setView("coach");
-        }
-        if (!alive()) return;
+  /** Runs the replay's own code through the real tests, ahead of the viewer when it can, so any moment has its results. */
+  const runReplay = useCallback(
+    async (p: Player) => {
+      const py = runner.current!;
+      const tests = problem.parts[0].tests.map((t) => ({ ...t, part: 0 }));
+      setRunning(true);
+      for (let next = p.nextRun(); next && playing.current === p; next = p.nextRun()) {
+        let o = NO_RUN;
+        await py.run(next.code, tests, (e) => (o = readRun(o, e)));
+        if (py.status === "failed") break;
+        p.report(next, o);
       }
-      setReplayDone(true);
+      setRunning(false);
     },
-    [problem, flushCode],
+    [problem],
   );
 
-  const exitReplay = useCallback(() => {
-    replayToken.current++;
-    replaying.current = false;
-    setReplay(null);
-    setReplayDone(false);
-    setCoach((c) => c.filter((m) => !m.replay));
-    setResults([]);
-    setCompileError(null);
-    setTimedOut(false);
-    setRunNote(null);
-    setStdout("");
-    const saved = problemProgress(loadProgress(), problem.id, problem.parts.length);
-    setCode(saved.code ?? problem.starter);
-    setRuns(saved.runs ?? []);
-    lastFailing.current = null;
+  const retryPython = () => {
+    setOutcome((o) => ({ ...o, note: null }));
+    runner.current?.retry();
+    if (player) void runReplay(player);
+  };
+
+  const playReplay = useCallback(
+    (r: Replay) => {
+      flushCode();
+      const p = new Player(r, problem, () => {
+        setToast("All tests pass. Exit the replay to try it yourself.");
+        setTimeout(() => setToast(null), 4000);
+      });
+      playing.current = p;
+      setPlayer(p);
+      setTab("tests");
+      p.play();
+      void runReplay(p);
+    },
+    [problem, flushCode, runReplay],
+  );
+
+  const leaveReplay = () => {
+    playing.current?.pause();
+    playing.current = null;
+  };
+  const exitReplay = () => {
+    leaveReplay();
+    setPlayer(null);
     setView("problem");
-  }, [problem]);
+    lastActive.current = Date.now(); // watching isn't being stuck
+  };
+
+  // On a phone, the panel follows the replay.
+  const count = scene?.count;
+  useEffect(() => {
+    if (player) setView(player.beats[player.scene.count - 1]?.step.type === "hint" ? "coach" : "code");
+  }, [player, count]);
 
   // ?replay in the URL starts the replay (the home page links here); ?record starts recording (not in the demo).
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.has("replay") && replayFor) void playReplay(replayFor);
+    if (params.has("replay") && replayFor) playReplay(replayFor);
     if (params.has("record") && !DEMO) {
       recorder.current = { last: Date.now(), code: codeRef.current, steps: [] };
       setRecording(true);
     }
-    return () => {
-      replayToken.current++;
-    };
+    return leaveReplay;
   }, [replayFor, playReplay]);
 
   const saveRecording = () => {
@@ -581,7 +537,7 @@ export function Pad({ problem }: { problem: Problem }) {
   };
 
   // The next button hint goes one step past anything already shown, including a free nudge the coach offered.
-  const shownLevel = Math.max(0, ...coach.filter((m) => m.part === unlocked && !m.replay).map((m) => m.level));
+  const shownLevel = Math.max(0, ...coach.filter((m) => m.part === unlocked).map((m) => m.level));
   const level = Math.max(hintLevels[unlocked] ?? 0, shownLevel);
 
   const askForHint = () => {
@@ -592,7 +548,7 @@ export function Pad({ problem }: { problem: Problem }) {
     p.problems[problem.id] = pp;
     saveProgress(p);
     setHintLevels([...pp.hintLevels]);
-    void requestHint(next, "button", { results, compileError, timedOut });
+    void requestHint(next, "button", outcome);
   };
 
   const beforeMount: BeforeMount = (monaco) => {
@@ -624,28 +580,29 @@ export function Pad({ problem }: { problem: Problem }) {
   };
 
   const solved = partsDone >= problem.parts.length;
+  const { results, compileError, stdout, note: runNote } = scene?.outcome ?? outcome;
+  const busy = scene ? scene.running : running;
   const passCount = results.filter((r) => r.passed).length;
   // Read out by screen readers near the end of an interview and when it ends.
   const interviewNote = interview
     ? { 5: "5 minutes left", 1: "1 minute left" }[minutesLeft]
     : session && `${summarize(session).title}. ${summarize(session).facts}`;
   // Read out by screen readers when a run ends, not once per test.
-  const runSummary = running
+  const runSummary = busy
     ? ""
     : [compileError && "Your code didn't run.", results.length > 0 && `${passCount} passed, ${results.length - passCount} failed.`, runNote]
         .filter(Boolean)
         .join(" ");
 
-  const inputTab = tab === "input" && !replay;
+  const inputTab = tab === "input" && !player;
   const runTab = inputTab ? runInput : run;
   // While a replay plays, its own runs and hints show as one list. Otherwise the open part's, or every part's once solved.
-  const shownParts = replay
-    ? [{ runs: runs.filter((r) => r.replay), hints: coach.filter((m) => m.replay) }]
+  const shownParts = scene
+    ? [scene]
     : problem.parts
-        .map((_, i) => ({ runs: runs.filter((r) => r.part === i && !r.replay), hints: coach.filter((m) => m.part === i && !m.replay) }))
+        .map((_, i) => ({ runs: runs.filter((r) => r.part === i), hints: coach.filter((m) => m.part === i) }))
         .filter((_, i) => solved || i === unlocked);
-  const replayLevel = Math.max(0, ...coach.filter((m) => m.replay).map((m) => m.level));
-  const unseen = view === "coach" ? 0 : Math.max(0, coach.length - seenHints);
+  const unseen = view === "coach" || player ? 0 : Math.max(0, coach.length - seenHints);
   const showTab = (next: typeof tab) => {
     setTab(next);
     if (panes.bottom.folded) setPane("bottom", { ...panes.bottom, folded: false });
@@ -679,8 +636,8 @@ export function Pad({ problem }: { problem: Problem }) {
         {recording && (
           <button className="btn" onClick={saveRecording} title="Downloads this session as a replay file">Save recording</button>
         )}
-        {replayFor && !replay && !interview && (
-          <button className="btn ghost" onClick={() => void playReplay(replayFor)} title="Watch a short session with the coach">
+        {replayFor && !player && !interview && (
+          <button className="btn ghost" onClick={() => playReplay(replayFor)} disabled={running} title="Watch a short session with the coach">
             <Icon name="play" size={15} /><span className="label">Watch a replay</span>
           </button>
         )}
@@ -698,7 +655,7 @@ export function Pad({ problem }: { problem: Problem }) {
         <button
           className="btn"
           onClick={toggleInterview}
-          disabled={!!replay}
+          disabled={!!player}
           title={interview ? "Shows how you did" : `Hides the coach and starts a ${INTERVIEW_MINUTES} minute timer`}
         >
           {interview ? "End interview" : <><Icon name="timer" size={16} /><span className="label">Interview mode</span></>}
@@ -709,7 +666,7 @@ export function Pad({ problem }: { problem: Problem }) {
       <section className="problem-pane" aria-label="Problem">
         {rail("left", "Problem")}
         <div className="scroll">
-          {session && !interview && !replay && (
+          {session && !interview && !player && (
             <InterviewSummary interview={session} parts={problem.parts} onClose={() => setSession(null)} cardRef={summary} />
           )}
           <div className="row">
@@ -749,7 +706,9 @@ export function Pad({ problem }: { problem: Problem }) {
 
       <section className="work" aria-label="Code and tests">
         <div className="editor">
-          <Editor
+          {player && <ReplayCode player={player} theme={theme} beforeMount={beforeMount} options={REPLAY_OPTIONS} />}
+          {/* Hidden rather than swapped, so the visitor's cursor, scroll and undo are still there after a replay. */}
+          <div className="mine" hidden={!!player}><Editor
             height="100%"
             language="python"
             theme={theme}
@@ -757,30 +716,9 @@ export function Pad({ problem }: { problem: Problem }) {
             value={code}
             onMount={onMount}
             loading={<span className="muted small">Loading the editor…</span>}
-            onChange={(v) => {
-              if (!replaying.current) edit(v ?? "");
-            }}
-            options={{
-              fontSize: 14,
-              fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
-              lineHeight: 22,
-              fontLigatures: false,
-              padding: { top: 14 },
-              renderLineHighlight: "all",
-              minimap: { enabled: false },
-              overviewRulerLanes: 0,
-              scrollbar: { horizontalScrollbarSize: 8, verticalScrollbarSize: 8 },
-              quickSuggestions: false,
-              suggestOnTriggerCharacters: false,
-              wordBasedSuggestions: "off",
-              parameterHints: { enabled: false },
-              tabSize: 4,
-              scrollBeyondLastLine: false,
-              readOnly: !!replay,
-              automaticLayout: true,
-              ariaLabel: "Python code",
-            }}
-          />
+            onChange={(v) => edit(v ?? "")}
+            options={EDITOR_OPTIONS}
+          /></div>
         </div>
         <div className="tests-pane">
           <Divider side="bottom" pane={panes.bottom} onChange={(p) => setPane("bottom", p)} />
@@ -788,30 +726,20 @@ export function Pad({ problem }: { problem: Problem }) {
             <div className="tabs">
               <button aria-pressed={tab === "tests"} onClick={() => showTab("tests")}>
                 Tests{" "}
-                {results.length > 0 && <span className={`score ${running ? "" : passCount === tests.length ? "ok" : "bad"}`}>{passCount}/{tests.length}</span>}
+                {results.length > 0 && <span className={`score ${busy ? "" : passCount === tests.length ? "ok" : "bad"}`}>{passCount}/{tests.length}</span>}
               </button>
-              {!replay && <button aria-pressed={tab === "input"} onClick={() => showTab("input")}>Your input</button>}
+              {!player && <button aria-pressed={tab === "input"} onClick={() => showTab("input")}>Your input</button>}
               <button aria-pressed={tab === "output"} onClick={() => showTab("output")}>Output</button>
             </div>
             <span className="spacer" />
-            {replay ? (
-              <>
-                <span className="replay-pill">{replayDone ? "Replay finished" : "Replay"}</span>
-                <button className="btn ghost" onClick={() => void playReplay(replay)}>Restart</button>
-                <button className="btn" onClick={exitReplay}>Exit replay</button>
-              </>
-            ) : (
-              <>
-                <button className="btn ghost icon-btn reset" aria-label="Reset code" title="Back to the starter code" onClick={resetCode}><Icon name="reset" size={17} /></button>
-                {python === "failed" ? (
-                  <button className="btn primary" onClick={retryPython} title="Loads Python again">Try again</button>
-                ) : (
-                  <button id="run-btn" className="btn primary" onClick={() => void runTab()} disabled={running || python !== "ready"}>
-                    {python === "loading" ? "Loading Python…" : running ? "Running…" : inputTab ? "Run input" : "Run tests"}
-                    {python === "ready" && !running && <kbd>⌘↵</kbd>}
-                  </button>
-                )}
-              </>
+            {!player && <button className="btn ghost icon-btn reset" aria-label="Reset code" title="Back to the starter code" onClick={resetCode}><Icon name="reset" size={17} /></button>}
+            {python === "failed" ? (
+              <button className="btn primary" onClick={retryPython} title="Loads Python again">Try again</button>
+            ) : !player && (
+              <button id="run-btn" className="btn primary" onClick={() => void runTab()} disabled={running || python !== "ready"}>
+                {python === "loading" ? "Loading Python…" : running ? "Running…" : inputTab ? "Run input" : "Run tests"}
+                {python === "ready" && !running && <kbd>⌘↵</kbd>}
+              </button>
             )}
           </div>
           <div className="tests-body">
@@ -824,10 +752,10 @@ export function Pad({ problem }: { problem: Problem }) {
                 {compileError && <div className="fail">Your code didn't run: {compileError}</div>}
                 {runNote && <div className="fail">{runNote}</div>}
                 {python === "failed" && !runNote && <div className="fail">{NOT_RUNNING}</div>}
-                {!results.length && !compileError && !runNote && !running && python !== "failed" && (
+                {!results.length && !compileError && !runNote && !busy && python !== "failed" && (
                   <p className="muted small">Run the tests to check the open parts. Earlier parts are re-checked too.</p>
                 )}
-                <Results tests={tests} results={results} running={running} multipart={problem.parts.length > 1} />
+                <Results tests={tests} results={results} running={busy} multipart={problem.parts.length > 1} />
               </div>
             )}
           </div>
@@ -840,14 +768,14 @@ export function Pad({ problem }: { problem: Problem }) {
           <Divider side="right" pane={panes.right} onChange={(p) => setPane("right", p)} />
           <CoachPanel
             parts={shownParts}
-            level={replay ? replayLevel : level}
+            level={scene ? Math.max(0, ...scene.hints.map((m) => m.level)) : level}
             status={status ? status.detail : "Checking…"}
-            solved={solved}
+            solved={scene ? passCount === tests.length : solved}
             asking={asking}
             replayNote={
-              !replay
+              !player
                 ? null
-                : replay.kind === "recorded"
+                : player.replay.kind === "recorded"
                   ? "Replaying a recorded session. These are the hints the coach gave live."
                   : "Replaying a scripted session. The hints are this problem's written ones, the same ones the demo gives you."
             }
@@ -856,6 +784,8 @@ export function Pad({ problem }: { problem: Problem }) {
           />
         </aside>
       )}
+
+      {player && <ReplayBar player={player} onExit={exitReplay} />}
 
       <nav className="dock" aria-label="Panels">
         {VIEWS.filter((v) => !interview || v.view !== "coach").map(({ view: v, name, icon }) => (
