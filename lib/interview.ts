@@ -10,15 +10,18 @@ export type Interview = {
   /** When each part's tests first passed during this interview, with every part before it passing too. */
   passedAt: (number | null)[];
   runs: number;
+  /** Parts already passed when it started. The parts open in order, so these are the first ones. */
+  doneBefore: number;
   /** Hints already on screen when it started. None are given while it runs. */
   hintsBefore: number;
 };
 
-export const startInterview = (parts: number, hintsBefore: number, now: number): Interview => ({
+export const startInterview = (parts: number, doneBefore: number, hintsBefore: number, now: number): Interview => ({
   startedAt: now,
   endedAt: null,
   passedAt: Array(parts).fill(null),
   runs: 0,
+  doneBefore,
   hintsBefore,
 });
 
@@ -42,18 +45,26 @@ export function clock(ms: number) {
   return `${two(ms / 60_000)}:${two((ms % 60_000) / 1000)}`;
 }
 
+/** Whether a part had passed before the interview and wasn't passed again during it. */
+export const passedBefore = (s: Interview, part: number) => s.passedAt[part] === null && part < s.doneBefore;
+
 /** The heading and the one line of facts for an interview that has ended. */
 export function summarize(s: Interview) {
   const left = deadlineOf(s) - (s.endedAt ?? s.startedAt);
-  const passed = s.passedAt.filter((at) => at !== null).length;
   const total = s.passedAt.length;
-  const solved = passed === total;
+  const earlier = s.passedAt.filter((_, i) => passedBefore(s, i)).length;
+  const passed = s.passedAt.filter((at) => at !== null).length + earlier;
+  /** Solved here, not before. */
+  const solved = passed === total && !earlier;
+  const when = earlier ? `${earlier === passed ? "" : `, ${earlier}`} before you started` : "";
   const count = (n: number, what: string) => `${n || "no"} ${what}${n === 1 ? "" : "s"}`;
   return {
     solved,
+    /** Nothing is left to finish, whenever it was passed. */
+    complete: passed === total,
     title: left === 0 ? "Time's up" : `${solved ? "Solved" : "Interview ended"} with ${clock(left)} left`,
     facts: [
-      `${passed} of ${total} part${total === 1 ? "" : "s"} passed`,
+      `${passed} of ${total} part${total === 1 ? "" : "s"} passed${when}`,
       count(s.runs, "test run"),
       s.hintsBefore ? `${count(s.hintsBefore, "hint")} seen before you started` : "no hints",
     ].join(" · "),

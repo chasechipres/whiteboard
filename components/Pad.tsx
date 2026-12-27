@@ -611,7 +611,7 @@ export function Pad({ problem }: { problem: Problem }) {
   };
   const toggleInterview = () => {
     if (!interview) {
-      setSession(startInterview(problem.parts.length, coach.length + (asking ? 1 : 0), Date.now()));
+      setSession(startInterview(problem.parts.length, partsDone, coach.length + (asking ? 1 : 0), Date.now()));
       if (view === "coach") setView("problem");
     } else if (window.confirm("End the interview now and see how you did?")) stopInterview();
   };

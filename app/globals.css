@@ -215,6 +215,13 @@ code, pre, kbd, .io dd, .own-input textarea, .monaco-editor { font-family: var(-
 .demo-note { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .demo-note strong { font-weight: 600; color: var(--soft); }
 
+/* An address that isn't a page. */
+.missing { display: flex; flex-direction: column; min-height: 100dvh; padding: 16px 20px; }
+.missing .brand { color: var(--ink); text-decoration: none; }
+.missing main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding-bottom: 15vh; text-align: center; }
+.missing main > p { max-width: 44ch; }
+.missing .btn.primary { margin-top: 16px; }
+
 /* The problem page: problem, code over tests, coach. The code column is minmax(0, 1fr), and the panels scroll inside
    themselves, so a long list of tests never makes the page taller than the window. */
 .pad {

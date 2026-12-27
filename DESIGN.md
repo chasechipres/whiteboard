@@ -80,7 +80,10 @@ Spacing is in steps of 4px, with 2px nudges inside small controls.
   hints in the order they happened. A hint is a bubble with Dart beside it and says which step it is and whether it
   was written ahead or live. The button at the bottom names the next step and its price.
 - **Interview:** the timer sits in the top bar next to **End interview**. The summary shows above the problem when it
-  ends and stays until it's closed: how it ended, one line of facts, and a row per part. No red and no score.
+  ends and stays until it's closed: how it ended, one line of facts, and a row per part. Parts
+  passed earlier say so. No red and no score.
+- **No page here** (`app/not-found.tsx`): the brand and theme switch on top, then Dart at 64px, one line and one button,
+  centered.
 - **Toast:** for passing only, gone after 4 seconds. Errors stay in the results, where the person is looking.
 - **Dart** (`components/Mascot.tsx`): 30px beside the name, 28px beside a hint. `calm`, and `cheer` once something is
   solved. Dart doesn't animate.

@@ -280,3 +280,28 @@ test("the problem list searches and filters, and a problem leads back to the sam
   await page.getByRole("combobox", { name: "Difficulty" }).selectOption("hard");
   await expect(rows).toHaveCount(PROBLEMS.filter((p) => p.topics.includes(topic) && p.difficulty === "hard").length);
 });
+
+test("an interview on a solved problem doesn't say its parts weren't passed", async ({ page }) => {
+  await page.addInitScript(() => {
+    const progress = { xp: 20, streak: 1, days: {}, topics: {}, problems: { "merge-windows": { partsDone: 1, hintLevels: [0], xpEarned: 20 } } };
+    window.localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
+  });
+  await page.goto("practice/merge-windows/");
+  await page.getByRole("button", { name: "Interview mode" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "End interview" }).click();
+  const summary = page.getByRole("region", { name: "Interview summary" });
+  await expect(summary).toContainText("1 of 1 part passed before you started · no test runs · no hints");
+  await expect(summary.locator(".result")).toContainText("passed before you started");
+  await expect(summary).not.toContainText("not passed");
+});
+
+for (const address of ["practice/no-such-problem/", "no-such-page"]) {
+  test(`an address that isn't a page gets the app's own page: ${address}`, async ({ page }) => {
+    const response = await page.goto(address);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "There's no page here" })).toBeVisible();
+    await page.getByRole("link", { name: "See all problems" }).click();
+    await expect(page.locator(".problem").first()).toBeVisible();
+  });
+}
