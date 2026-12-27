@@ -30,6 +30,9 @@ const KINDS = [
   { kind: "classic", title: "Pattern drills", note: "One idea each" },
 ] as const;
 
+/** "Amazon, Google +3" */
+const shortList = (names: string[]) => names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "");
+
 function Select({ label, value, options, onChange, className = "" }: { label: string; value: string; options: [value: string, name: string][]; onChange: (v: string) => void; className?: string }) {
   return (
     <span className={`select ${value ? "on" : ""} ${className}`}>
@@ -95,7 +98,7 @@ export function Home({ problems, replays }: { problems: Item[]; replays: ReplayI
         <span className="name">
           <Link href={`/practice/${x.id}`}>{x.title}</Link>
           {solved(x) && <span className="sr-only"> (solved)</span>}
-          {x.reportedAt?.length ? <span className="at">{x.reportedAt.join(", ")}</span> : null}
+          {x.reportedAt?.length ? <span className="at" title={x.reportedAt.join(", ")}>{shortList(x.reportedAt)}</span> : null}
         </span>
         <span className="topics">{x.topics.join(", ")}</span>
         <span className="parts" role="img" aria-label={`${done} of ${x.parts.length} part${x.parts.length === 1 ? "" : "s"} done`}>

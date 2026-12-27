@@ -645,7 +645,7 @@ export function Pad({ problem }: { problem: Problem }) {
   const shownParts = replay
     ? [{ runs: runs.filter((r) => r.replay), hints: coach.filter((m) => m.replay) }]
     : problem.parts
-        .map((_, i) => ({ runs: runs.filter((r) => r.part === i), hints: coach.filter((m) => m.part === i) }))
+        .map((_, i) => ({ runs: runs.filter((r) => r.part === i && !r.replay), hints: coach.filter((m) => m.part === i && !m.replay) }))
         .filter((_, i) => solved || i === unlocked);
   const replayLevel = Math.max(0, ...coach.filter((m) => m.replay).map((m) => m.level));
   const unseen = view === "coach" ? 0 : Math.max(0, coach.length - seenHints);
