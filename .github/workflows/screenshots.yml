@@ -29,22 +29,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:demo
       - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get install -y ffmpeg
-      - run: npm run screenshots
+      - run: node mock/build.mjs && node mock/shoot.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
           path: |
             docs/screenshots/
-            docs/replay.gif
-          retention-days: 14
-      # Every screen at five phone sizes, with a report per phone of overflow and small tap targets.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mobile-audit
-          path: test-results/mobile-audit/
           retention-days: 14
 
   commit:
@@ -58,10 +49,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: screenshots
-          path: docs
+          path: docs/screenshots
       - name: Commit the pictures
         run: |
-          git add docs/screenshots docs/replay.gif
+          git add docs/screenshots
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Update screenshots and replay GIF"
