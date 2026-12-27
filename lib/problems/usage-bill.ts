@@ -35,7 +35,7 @@ export const problem: Problem = {
       prompt:
         'A price can now also be a list of tiers, like [{"up_to": 100, "unit": 5}, {"up_to": None, "unit": 3}]. Here the first 100 units cost 5 cents each and every unit after that costs 3. up_to counts from the first unit and goes up from tier to tier; None means no end and is always last. Add up a product\'s lines before you price it. Plain prices still work. Units can be in the trillions.',
       tests: [
-        { name: "inside the first tier", code: 'p = {"calls": [{"up_to": 100, "unit": 5}, {"up_to": None, "unit": 3}]}\nassert total_bill([("calls", 40)], p) == 200' },
+        { name: "inside the first tier", code: 'assert total_bill([("calls", 40)], {"calls": [{"up_to": 100, "unit": 5}, {"up_to": None, "unit": 3}]}) == 200' },
         { name: "exactly at the edge", code: 'p = {"calls": [{"up_to": 100, "unit": 5}, {"up_to": None, "unit": 3}]}\nassert total_bill([("calls", 100)], p) == 500\nassert total_bill([("calls", 101)], p) == 503' },
         { name: "across three tiers", code: 'p = {"calls": [{"up_to": 10, "unit": 9}, {"up_to": 30, "unit": 5}, {"up_to": None, "unit": 1}]}\nassert total_bill([("calls", 50)], p) == 210' },
         { name: "lines are added up first", code: 'p = {"calls": [{"up_to": 100, "unit": 5}, {"up_to": None, "unit": 3}], "storage": 20}\nassert total_bill([("calls", 60), ("storage", 1), ("calls", 60)], p) == 580' },
@@ -53,8 +53,8 @@ export const problem: Problem = {
       prompt:
         'A tier can have "flat", a fee in cents that is charged once if at least one unit falls in that tier. "unit" can be left out, which means 0. Also add bill_lines(usage, prices): a list of (product, cents) sorted by product name, with one line for each product that has at least one unit. total_bill includes the fees.',
       tests: [
+        { name: "no units, no fee", code: 'assert total_bill([("vm", 0)], {"vm": [{"up_to": None, "flat": 500}]}) == 0' },
         { name: "a fee per tier reached", code: 'p = {"vm": [{"up_to": 10, "flat": 500}, {"up_to": None, "unit": 40, "flat": 100}]}\nassert total_bill([("vm", 1)], p) == 500\nassert total_bill([("vm", 10)], p) == 500\nassert total_bill([("vm", 12)], p) == 680' },
-        { name: "no units, no fee", code: 'p = {"vm": [{"up_to": None, "flat": 500}]}\nassert total_bill([("vm", 0)], p) == 0' },
         { name: "readable lines", code: 'p = {"vm": [{"up_to": None, "unit": 2, "flat": 5}], "calls": 1, "disk": 3}\nassert bill_lines([("vm", 1), ("disk", 0), ("calls", 4), ("vm", 1)], p) == [("calls", 4), ("vm", 9)]' },
         { name: "free usage is still a line", code: 'assert bill_lines([("calls", 3)], {"calls": 0}) == [("calls", 0)]' },
         { name: "lines add up to the total", code: 'p = {"a": [{"up_to": 5, "unit": 7, "flat": 1}, {"up_to": None, "unit": 2, "flat": 3}], "b": 11}\nu = [("a", 4), ("b", 2), ("a", 9)]\nassert sum(cents for _, cents in bill_lines(u, p)) == total_bill(u, p)\nassert total_bill(u, p) == 77' },
