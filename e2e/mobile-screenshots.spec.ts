@@ -68,7 +68,7 @@ for (const { phone, theme } of runs) {
     const shot = async (screen: string, inReadme = false) => {
       await page.waitForTimeout(300);
       report[screen] = await measure(page, phone.width);
-      await page.screenshot({ path: join(out, `${label}-${screen}.png`) });
+      await page.screenshot({ path: screen.startsWith("replay") ? join(docs, "..", "looks", `${label}-${screen}.png`) : join(out, `${label}-${screen}.png`) });
       if (inReadme && phone.name === forReadme) await page.screenshot({ path: join(docs, theme === "dark" ? `${screen}.png` : `${screen}-light.png`) });
     };
 
