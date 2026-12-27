@@ -218,6 +218,9 @@ test("your own input runs, survives a reload and isn't a test run", async ({ pag
   await box.fill("merge_windows(");
   await page.getByRole("button", { name: /Run input/ }).click();
   await expect(page.locator(".own-input dd.got")).toContainText("SyntaxError");
+  await page.reload();
+  await page.getByRole("button", { name: "Your input" }).click();
+  await expect(box).toHaveValue("merge_windows(");
   await expect(page.locator(".step.run")).toHaveCount(0);
   await expect(page.locator(".bubble")).toHaveCount(0);
 });

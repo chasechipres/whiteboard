@@ -406,7 +406,7 @@ details[open] > summary .icon.chevron { transform: rotate(90deg); }
   .scroll { padding: 16px 16px 24px; }
   .topbar { padding: 0 8px 0 4px; gap: 4px; }
   .topbar .btn { padding: 0 12px; }
-  .btn, .btn.small { height: 44px; }
+  .btn, .btn.small, .ask .btn { height: 44px; }
   .btn.icon-btn { width: 44px; padding: 0; }
   .tabs button { height: 44px; }
   .tests-head { height: 56px; gap: 4px; padding-right: 8px; }
