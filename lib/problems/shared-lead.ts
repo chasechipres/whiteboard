@@ -18,7 +18,7 @@ export const problem: Problem = {
       prompt:
         "Implement shared_lead(reports_to, a, b). reports_to[x] is the lead of x; someone at the top of their part of the company isn't a key. A person counts as their own lead, so if a is above b the answer is a. If a and b are in separate parts of the company, return None. The last test has two reporting lines of 50,000 people.",
       tests: [
-        { name: "same team", code: 'org = {"ana": "kim", "bo": "kim", "kim": "lee"}\nassert shared_lead(org, "ana", "bo") == "kim"' },
+        { name: "same team", code: 'assert shared_lead({"ana": "kim", "bo": "kim", "kim": "lee"}, "ana", "bo") == "kim"' },
         { name: "different depths", code: 'org = {"ana": "kim", "kim": "lee", "lee": "sam", "bo": "sam"}\nassert shared_lead(org, "ana", "bo") == "sam"\nassert shared_lead(org, "bo", "ana") == "sam"' },
         { name: "one leads the other", code: 'org = {"ana": "kim", "kim": "lee"}\nassert shared_lead(org, "ana", "lee") == "lee"\nassert shared_lead(org, "kim", "ana") == "kim"' },
         { name: "the same person", code: 'assert shared_lead({"ana": "kim"}, "ana", "ana") == "ana"' },
