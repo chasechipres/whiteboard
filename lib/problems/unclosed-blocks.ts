@@ -21,7 +21,7 @@ export const problem: Problem = {
         { name: "healthy template", code: 'assert first_problem("run(jobs[0]) {ok}") == -1' },
         { name: "wrong closer", code: 'assert first_problem("a(b]c)") == 3' },
         { name: "closer with nothing open", code: 'assert first_problem("ok) (then") == 2' },
-        { name: "crossed blocks", code: 'assert first_problem("([)]") == 2' },
+        { name: "crossed blocks", code: 'assert first_problem("x(y[z)w]") == 5' },
         { name: "never closed", code: 'assert first_problem("x{y(z)") == 1' },
         { name: "two never closed", code: 'assert first_problem("[a{b(c)") == 0' },
         { name: "no brackets", code: 'assert first_problem("") == -1\nassert first_problem("plain text") == -1' },
