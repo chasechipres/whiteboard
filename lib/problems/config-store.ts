@@ -6,7 +6,6 @@ export const problem: Problem = {
   kind: "multipart",
   difficulty: "medium",
   topics: ["design", "binary search"],
-  inspiredBy: "Time-based key-value stores are often reported in OpenAI coding rounds (public interview write-ups).",
   intro:
     "Build a config store for a fleet of training jobs. Jobs need to read a setting as it was at any point in time, so nothing is overwritten.",
   starter: `class ConfigStore:
