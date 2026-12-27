@@ -25,36 +25,40 @@ Then open http://127.0.0.1:3000 and pick a problem. If [Claude Code](https://cla
 
 ## What it does
 
-| | |
+![A problem in the dark theme: the statement on the left, code over a failed test showing its input, what was expected and what came back, and the coach's hints and runs on the right](docs/screenshots/practice.png)
+
+Dark is the default. The switch at the top right changes to light, and the choice is remembered:
+
+| Dark | Light |
 | --- | --- |
-| ![Home: today's goal, replays to watch, the skill tree and the problems](docs/screenshots/home.png) | ![A problem mid-replay: the coach's hints on the left, the code and failing tests on the right](docs/screenshots/coach.png) |
+| ![Home in the dark theme: streak, level and topics on the left, the next problem and the list on the right](docs/screenshots/home.png) | ![Home in the light theme](docs/screenshots/home-light.png) |
+| ![An interview's summary above the problem, in the dark theme](docs/screenshots/interview.png) | ![The same problem page in the light theme](docs/screenshots/practice-light.png) |
 
-When an interview ends:
-
-![Time's up: a summary above the problem with two of three parts passed, and the coach back below](docs/screenshots/interview.png)
-
-On a phone:
+On a phone, one panel shows at a time:
 
 <p>
-  <img src="docs/screenshots/mobile/home.png" width="230" alt="Home on an iPhone 15: today's goal and a full-width Start button">
-  <img src="docs/screenshots/mobile/problem.png" width="230" alt="A problem on an iPhone 15: the statement, with the coach and editor below it">
-  <img src="docs/screenshots/mobile/replay.png" width="230" alt="A replay on an iPhone 15: the coach's hints just above the editor">
-  <img src="docs/screenshots/mobile/interview.png" width="230" alt="Time's up on an iPhone 15: a summary of the interview above the problem">
+  <img src="docs/screenshots/mobile/home.png" width="230" alt="Home on an iPhone 15: progress, the next problem and the list">
+  <img src="docs/screenshots/mobile/code.png" width="230" alt="Code on an iPhone 15: the editor with the first failed test under it">
+  <img src="docs/screenshots/mobile/coach.png" width="230" alt="The coach on an iPhone 15: a run and the hint after it">
+  <img src="docs/screenshots/mobile/code-light.png" width="230" alt="Code on an iPhone 15 in the light theme">
 </p>
 
-- **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. On a computer, a long list of results scrolls in its own panel, so the editor and the tests stay on screen together. Ctrl/Cmd+Enter runs the tests.
+- **Problem page:** the problem on the left, a Python editor over the tests in the middle (autocomplete off, like a real interview), and the coach on the right. Drag the line between two panels to resize them, or focus it and use the arrow keys. A double click or Enter folds a panel, and so does the button in its corner. Sizes are remembered.
+- **Tests:** **Run tests** sits on the results' own bar, and Ctrl/Cmd+Enter does the same from the editor. Failed tests come first, and the first one is open: its input, what was expected and what your code gave, each on its own line. For a class, the input is the steps that led to the check.
+- **Your input:** a tab beside the tests that runs any lines you type after your code and shows the last one's value and anything printed. It starts with the call from the first test, and it isn't counted as a test run.
+- **Finding a problem:** search by title, topic or company, or filter by topic, kind, difficulty and company. The topics on the left show how many you've solved in each. Filters are kept in the address, so a filtered list can be bookmarked, and **All problems** goes back to it. A company is named only where a public source reports a question like it, and its filter shows once a problem names one.
 - **Python runs in your browser** through Pyodide, which is bundled locally, so code never leaves your machine. A run that goes past 8 seconds is stopped, which catches infinite loops. **Run tests** turns on once Python has loaded, and if it can't load, the page says so and offers **Try again**.
 - **44 original problems:**
   - 15 multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, a fault-tolerant work queue, a request limiter, a usage bill, a payment matcher, a store with nested undo, a path walker with shortcuts, a reader that resumes where it stopped, a line-up board game, a credit ledger, a tiny database, a spreadsheet, a storage format that survives a power cut, and a site crawler.
   - 29 pattern drills: hashing, strings, sliding window, two pointers, stacks, linked lists, heaps, tries, prefix sums, binary search, intervals, trees, grids and graphs, backtracking and dynamic programming. Most end with a test too big for the slow approach.
   - They follow the kinds of question candidates report from big companies in public write-ups. A problem names a company only when a page that says where its reports come from supports it; the pages and their dates are in `lib/problems/sources.ts`. A report isn't a promise that you'll be asked it.
   - All statements, examples and tests are written for this app. Nothing is copied from LeetCode.
-- **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). Plan is the next step only, never the whole approach, and Fix points at what's wrong or, if nothing is wrong yet, at what's missing or too slow. The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. Each free nudge comes once per part. After one, the Hint button moves on to the next step instead of repeating it. Hints you've seen are still there after a reload.
-- **Interview mode:** hides the coach and starts a 45-minute timer. The interview ends when the time is up, when every part passes, or when you press the button again (it asks first). Then a summary above the problem shows which parts passed and how far in, how many times you ran the tests, and whether you had seen hints before you started. The coach comes back and your code stays. The summary isn't saved, so a reload clears it.
-- **Replays:** three problems have a short replay you can watch from the home page or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
-- **Progress:** XP, levels, a daily streak (with one free miss a week) and a skill tree that counts the parts you've solved in each topic and highlights topics where you needed hints. The home page suggests a problem from the topics you've tried and not solved, or needed the most hints in. It's all stored in your browser's localStorage, and progress saved while the app was called prep-coach still loads.
-- **Look:** a clean, modern take on indigo, coral and sand: hairline borders, soft shadows, a frosted top bar, Inter for text and JetBrains Mono for code (both self-hosted at build time, so the demo makes no font requests), with Dart the paper airplane as the mascot and favicon and a matching dark theme in the editor. [DESIGN.md](DESIGN.md) has the colors, type, components and wording to follow when adding a screen.
-- **Works on phones:** the pages fit a phone's width (on the narrowest phones the top bar shows just the streak and XP), buttons are at least 44px tall to tap, and on a narrow screen the problem, coach and editor stack in one column. A replay scrolls to whatever it's typing in or the hint it just gave, so it can be watched on a phone.
+- **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). Plan is the next step only, never the whole approach, and Fix points at what's wrong or, if nothing is wrong yet, at what's missing or too slow. The hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. Each free nudge comes once per part. After one, the hint button moves on to the next step instead of repeating it. The coach's panel lists your runs and hints in the order they happened, and they're still there after a reload.
+- **Interview mode:** hides the coach and starts a 45-minute timer, which turns red for the last five. The interview ends when the time is up, when every part passes, or when you press **End interview** (it asks first). Then a summary above the problem shows which parts passed and how far in, how many times you ran the tests, and whether you had seen hints before you started. The coach comes back and your code stays. The summary isn't saved, so a reload clears it.
+- **Replays:** some problems have a short replay you can watch from the list or the problem's **Watch a replay** button. An attempt gets typed into the editor, the real tests run in your browser, and the coach's hints show up as they would in a session. The built-in replays are scripted and use each problem's written hints; a recording of a real session with live hints replaces the scripted one for that problem (see below).
+- **Progress:** XP, levels, a daily streak (with one free miss a week) and a list of topics that counts the problems you've solved in each and marks the ones where you needed hints. The home page suggests a problem from the topics you've tried and not solved, or needed the most hints in. It's all stored in your browser's localStorage, and progress saved while the app was called prep-coach still loads.
+- **Look:** warm charcoal in the dark theme and warm paper in the light one, each with its own palette and a matching editor theme. Coral is for things you press, and indigo is only ever the coach. Bricolage Grotesque for text and JetBrains Mono for code, both self-hosted at build time, so the demo makes no font requests, with Dart the paper airplane as the mascot and favicon. [DESIGN.md](DESIGN.md) has the colors, type, components and wording to follow when adding a screen.
+- **Works on phones:** a bar along the bottom switches between the problem, code, tests and coach, so each gets the whole screen. The code view keeps the score, the run button and the first failure under the editor. A badge says when the coach has something new, and a replay switches panels by itself. Buttons are at least 44px tall to tap.
 
 ## How live hints work (your Claude plan, no API key)
 
@@ -93,7 +97,7 @@ A recorded replay shows the live coach at work, so the public demo can show real
 Anthropic doesn't allow third-party apps to offer claude.ai sign-in to other people, so a public version can't use visitors' Claude plans, and the hint route can't be hosted. The public demo is a static build of the same app instead:
 
 - It's the same pad, problems, Python runner, XP and streaks. Python still runs in the visitor's browser.
-- There's no server, so the coach gives the hints written ahead for each step, and a banner at the top says so.
+- There's no server, so the coach gives the hints written ahead for each step, and the coach's panel and the home page say so.
 - `npm run build:demo` sets `STATIC_EXPORT=1`, which makes `next build` write a plain static site to `out/` and leaves the `/api` routes out. `BASE_PATH` sets the folder it's served from (GitHub Pages serves this repo under `/whiteboard`).
 
 ```bash
@@ -116,11 +120,11 @@ npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright), on desktop and a 360px phone
 ```
 
-The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), the Python runner when loading fails or a run takes too long, XP, streak, attempt and saved-hint rules, how an interview ends and what its summary says, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), that company names come with a dated public source, and a check that only the hint route reads `solutions/`.
+The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), the Python runner when loading fails or a run takes too long, XP, streak, attempt and saved-hint rules, how an interview ends and what its summary says, what a failed test and the input tab report (in the same Python the browser runs), panel sizes, list filters, the contrast of every text color in both themes, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), that company names come with a dated public source, and a check that only the hint route reads `solutions/`.
 
-For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks that a failing run doesn't make a problem page taller than the window, and plays interviews to the end with the clock moved forward. `e2e/catalog.spec.ts` runs every reference solution and starter in Chromium's own Python, which has less room than Node's: each solution has to pass in half the app's time limit. CI's `demo` job builds the demo and runs the same check on every pull request.
+For the browser check, install Chromium once with `npx playwright install chromium`. The phone part (`e2e/mobile.spec.ts`) checks that the home page, a problem's panels and a replay stay as wide as the screen, and that the main buttons are tall enough to tap. The desktop part also checks both themes (and that a light page never starts dark), failed tests' details, the input tab, resizing and folding, the filters and that a failing run doesn't make a problem page taller than the window, and plays interviews to the end with the clock moved forward. `e2e/catalog.spec.ts` runs every reference solution and starter in Chromium's own Python, which has less room than Node's: each solution has to pass in half the app's time limit. CI's `demo` job builds the demo and runs the same check on every pull request.
 
-The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/` (four iPhone 15 ones in `docs/screenshots/mobile/`) and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch. The same run saves every screen at five phone sizes, portrait and sideways, with a report per phone of anything wider than the screen or smaller than a 44px tap target, as the **mobile-audit** download on the run's page.
+The pictures in `docs/` come from the demo too. `npm run build:demo && npm run screenshots` saves the screenshots in `docs/screenshots/`, in both themes (the iPhone 15 ones in `docs/screenshots/mobile/`), and turns a recorded replay into `docs/replay.gif` (needs ffmpeg). On GitHub, the **screenshots** workflow does the same on pull requests that change the look, and a run by hand with **commit** ticked commits the new pictures to that branch. The same run saves every screen at five phone sizes, portrait and sideways, with a report per phone of anything wider than the screen or smaller than a 44px tap target, as the **mobile-audit** download on the run's page, and the states not pictured here, in both themes, as **looks**.
 
 ## Contributing
 
@@ -135,13 +139,14 @@ Changes go through a branch and a squash-merged pull request, with no Claude att
 | Path | What's there |
 | --- | --- |
 | `app/` | Pages and the `/api/hint` and `/api/coach` routes |
-| `components/` | The pad, home screen, stats bar and the Dart mascot |
+| `components/` | The problem page (`Pad.tsx`) and its panels, the home page, the theme switch, icons and the Dart mascot |
 | `lib/problems/` | Problem statements, tests and hint ladders, and `sources.ts` with the public pages behind each company name |
 | `solutions/` | Reference solutions. These are read only by the server for hints and never sent to the browser |
 | `public/runner/` | The Pyodide worker and the Python test harness |
 | `tests/` | Unit tests for the coach, progress rules and problem data |
 | `lib/coach.ts`, `lib/hintHandler.ts` | The coach's prompt and guard, and what the hint route does with a request |
 | `lib/claudeCode.ts` | The `claude -p` wrapper |
+| `lib/theme.ts`, `lib/panes.ts`, `lib/catalog.ts` | The light and dark choice, panel sizes, and the list's search and filters |
 | `lib/site.ts` | Demo-build switches: demo mode and the base path |
 | `lib/replays/` | Replays: the scripted ones, recorded ones and the typing animation |
 | `e2e/` | Playwright checks for the static demo |

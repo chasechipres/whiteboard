@@ -6,6 +6,9 @@ export type RunEvent =
   | { type: "test"; result: TestResult }
   | { type: "compile"; error: string }
   | { type: "stdout"; text: string }
+  /** What the "Your input" tab's last line came to. Null when it had no value, like an assignment. */
+  | { type: "value"; value: string | null }
+  | { type: "input-error"; error: string }
   | { type: "timeout"; seconds: number }
   | { type: "fatal"; error: string }
   | { type: "done" };
@@ -66,8 +69,18 @@ export class PyRunner {
     if (this.status === "failed" && !this.disposed) this.spawn();
   }
 
-  /** Runs the tests. Waits for Python first if it's still loading; the time limit starts once it's ready. */
-  run(code: string, tests: RunTest[], onEvent: (e: RunEvent) => void): Promise<void> {
+  /** Runs the tests. */
+  run(code: string, tests: RunTest[], onEvent: (e: RunEvent) => void) {
+    return this.send({ code, tests }, onEvent);
+  }
+
+  /** Runs lines typed by the user after their code. */
+  runInput(code: string, input: string, onEvent: (e: RunEvent) => void) {
+    return this.send({ code, input }, onEvent);
+  }
+
+  /** Waits for Python first if it's still loading; the time limit starts once it's ready. */
+  private send(work: { code: string; tests?: RunTest[]; input?: string }, onEvent: (e: RunEvent) => void): Promise<void> {
     const id = this.nextId++;
     return new Promise((resolve) => {
       let worker: Worker | null = null;
@@ -86,9 +99,11 @@ export class PyRunner {
       const listener = (e: MessageEvent) => {
         const d = e.data;
         if (d?.id !== id) return;
-        if (d.type === "test") onEvent({ type: "test", result: { name: d.name, part: d.part, passed: d.passed, error: d.error } });
+        if (d.type === "test") onEvent({ type: "test", result: { name: d.name, part: d.part, passed: d.passed, error: d.error, input: d.input, expected: d.expected, got: d.got } });
         else if (d.type === "compile") onEvent({ type: "compile", error: d.error });
         else if (d.type === "stdout") onEvent({ type: "stdout", text: d.text });
+        else if (d.type === "value") onEvent({ type: "value", value: d.value });
+        else if (d.type === "input-error") onEvent({ type: "input-error", error: d.error });
         else if (d.type === "fatal") reject(d.error);
         else if (d.type === "done") {
           onEvent({ type: "done" });
@@ -105,7 +120,7 @@ export class PyRunner {
           this.spawn();
         }, TIME_LIMIT_S * 1000);
         worker.addEventListener("message", listener);
-        worker.postMessage({ id, code, tests });
+        worker.postMessage({ id, ...work });
       };
 
       this.pending.add(reject);
