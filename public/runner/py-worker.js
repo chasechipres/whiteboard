@@ -17,12 +17,12 @@ ready.then(
 );
 
 self.onmessage = async (event) => {
-  const { id, code, tests } = event.data;
+  const { id, code, tests, input } = event.data;
   try {
     const py = await ready;
-    const runAll = py.globals.get("run_all");
-    runAll(code, JSON.stringify(tests), (msg) => self.postMessage({ id, ...JSON.parse(msg) }));
-    runAll.destroy();
+    const run = py.globals.get(tests ? "run_all" : "run_input");
+    run(code, tests ? JSON.stringify(tests) : input, (msg) => self.postMessage({ id, ...JSON.parse(msg) }));
+    run.destroy();
     self.postMessage({ id, type: "done" });
   } catch (err) {
     self.postMessage({ id, type: "fatal", error: String(err) });

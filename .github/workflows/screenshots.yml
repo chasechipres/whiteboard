@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths: [app/**, components/**, lib/replays/**, e2e/screenshots.spec.ts, scripts/make-gif.mjs]
+    paths: [app/**, components/**, lib/replays/**, e2e/**, scripts/make-gif.mjs]
 
 permissions:
   contents: read
@@ -42,9 +42,17 @@ jobs:
           retention-days: 14
       # Every screen at five phone sizes, with a report per phone of overflow and small tap targets.
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: mobile-audit
           path: test-results/mobile-audit/
+          retention-days: 14
+      # The states the README doesn't show, in both themes, for a look before merging.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: looks
+          path: test-results/looks/
           retention-days: 14
 
   commit:
