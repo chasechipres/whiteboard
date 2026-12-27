@@ -21,8 +21,8 @@ def unpack(data: bytes) -> dict[str, str]:
       prompt:
         "Write pack(notes) and unpack(data) so that unpack(pack(notes)) == notes. Keys and values are strings of any characters, in any language, and can be empty. The format is yours to design: no json, pickle, repr or eval.",
       tests: [
-        { name: "one note", code: 'assert unpack(pack({"todo": "milk"})) == {"todo": "milk"}' },
         { name: "gives bytes", code: 'assert type(pack({"a": "b"})) == bytes' },
+        { name: "one note", code: 'assert unpack(pack({"todo": "milk"})) == {"todo": "milk"}' },
         { name: "no notes, empty notes", code: 'assert unpack(pack({})) == {}\nassert unpack(pack({"": "", "a": ""})) == {"": "", "a": ""}' },
         { name: "awkward characters", code: 'notes = {"a:b,c=d": "1:2\\n3|4;", "12": "\\x00\\\\", "{}": "\\"quoted\\""}\nassert unpack(pack(notes)) == notes' },
         { name: "every language", code: 'notes = {"crème": "brûlée", "日本": "寿司", "emoji": "🍣🍜"}\nassert unpack(pack(notes)) == notes' },
@@ -40,10 +40,10 @@ def unpack(data: bytes) -> dict[str, str]:
       prompt:
         "The disk only takes small files. Add split(data, size), which cuts packed bytes into a list of files of at most size bytes each, where size is at least 16, and join(files), which puts them back together. Files can come back from the disk in any order, so each one needs whatever join uses to sort them. There are always fewer than 4 billion files. Even empty data makes at least one file.",
       tests: [
+        { name: "empty and tiny data", code: 'assert join(split(b"a", 16)) == b"a"\nassert join(split(b"", 16)) == b""\nassert len(split(b"", 16)) >= 1' },
         { name: "small enough files", code: 'files = split(b"x" * 1000, 64)\nassert max(len(f) for f in files) <= 64\nassert join(files) == b"x" * 1000' },
         { name: "in any order", code: "data = bytes(range(256)) * 4\nfiles = split(data, 16)\nassert join(files[::-1]) == data\nassert join(files[1::2] + files[0::2]) == data" },
         { name: "order beyond ten and 256 files", code: "data = bytes(i * 7 % 251 for i in range(9000))\nfiles = split(data, 20)\nassert len(files) > 300\nassert join(sorted(files, key=lambda f: f[::-1])) == data" },
-        { name: "empty and tiny data", code: 'assert len(split(b"", 16)) >= 1\nassert join(split(b"", 16)) == b""\nassert join(split(b"a", 16)) == b"a"' },
         { name: "not wasteful", code: 'assert len(split(b"x" * 10000, 100)) <= 110' },
         { name: "whole trip", code: 'notes = {f"k{i}": "värde" * i for i in range(40)}\nfiles = split(pack(notes), 32)\nassert unpack(join(files[::-1])) == notes' },
       ],

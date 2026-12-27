@@ -61,10 +61,10 @@ export const problem: Problem = {
       prompt:
         "If a set would make any cell depend on itself, directly or through other cells, raise ValueError and leave the whole sheet exactly as it was. Pointing at an empty cell is fine, but it still counts as depending on it: it can close a circle later. Chains can be 1,200 cells long, too long for one nested call each, for get as well as for set.",
       tests: [
+        { name: "shared cells aren't a circle", code: 's = Sheet()\ns.set("D1", "1")\ns.set("B1", "=D1")\ns.set("C1", "=D1")\ns.set("A1", "=B1+C1+D1")\nassert s.get("A1") == 3' },
         { name: "depends on itself", code: 's = Sheet()\ntry:\n    s.set("A1", "=A1+1")\n    raised = False\nexcept ValueError:\n    raised = True\nassert raised == True\nassert s.get("A1") == 0' },
         { name: "through other cells", code: 's = Sheet()\ns.set("A1", "=B1")\ns.set("B1", "=C1+1")\ntry:\n    s.set("C1", "=A1")\n    raised = False\nexcept ValueError:\n    raised = True\nassert raised == True' },
         { name: "nothing changed", code: 's = Sheet()\ns.set("A1", "5")\ns.set("B1", "=A1")\ntry:\n    s.set("A1", "=B1")\nexcept ValueError:\n    pass\nassert s.get("A1") == 5 and s.get("B1") == 5\ns.set("A1", "6")\nassert s.get("B1") == 6' },
-        { name: "shared cells aren't a circle", code: 's = Sheet()\ns.set("D1", "1")\ns.set("B1", "=D1")\ns.set("C1", "=D1")\ns.set("A1", "=B1+C1+D1")\nassert s.get("A1") == 3' },
         { name: "breaking a circle first", code: 's = Sheet()\ns.set("A1", "=B1")\ns.set("A1", "2")\ns.set("B1", "=A1")\nassert s.get("B1") == 2' },
         { name: "a chain of 1,200", code: 's = Sheet()\nfor i in range(1200, 0, -1):\n    s.set(f"A{i}", f"=A{i + 1}+1")\nassert s.get("A1") == 1200\ntry:\n    s.set("A1201", "=A1")\n    raised = False\nexcept ValueError:\n    raised = True\nassert raised == True\nassert s.get("A1") == 1200' },
       ],
