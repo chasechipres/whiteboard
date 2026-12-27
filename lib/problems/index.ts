@@ -32,6 +32,12 @@ import { problem as commandBar } from "./command-bar.ts";
 import { problem as recentCache } from "./recent-cache.ts";
 import { problem as configStore } from "./config-store.ts";
 import { problem as workQueue } from "./work-queue.ts";
+import { problem as requestLimiter } from "./request-limiter.ts";
+import { problem as usageBill } from "./usage-bill.ts";
+import { problem as paymentMatcher } from "./payment-matcher.ts";
+import { problem as undoStore } from "./undo-store.ts";
+import { problem as pathWalker } from "./path-walker.ts";
+import { problem as resumableReader } from "./resumable-reader.ts";
 
 export const PROBLEMS: Problem[] = [
   matchingOrders,
@@ -66,6 +72,12 @@ export const PROBLEMS: Problem[] = [
   recentCache,
   configStore,
   workQueue,
+  requestLimiter,
+  usageBill,
+  paymentMatcher,
+  undoStore,
+  pathWalker,
+  resumableReader,
 ].map(withSources);
 
 export function getProblem(id: string): Problem | undefined {
