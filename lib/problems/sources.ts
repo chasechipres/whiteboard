@@ -23,9 +23,11 @@ const MICROSOFT: Source = {
   url: "https://igotanoffer.com/blogs/tech/microsoft-software-development-engineer-interview",
   dated: "2026-12",
 };
+const UBER: Source = { company: "Uber", url: "https://jobright.ai/blog/?p=6396", dated: "2026-12" };
 const NETFLIX: Source = { company: "Netflix", url: "https://igotanoffer.com/en/advice/netflix-interview-questions", dated: "2026-10" };
 const OPENAI: Source = { company: "OpenAI", url: "https://igotanoffer.com/en/advice/openai-coding-interview", dated: "2026-09" };
 const OPENAI_BANK: Source = { company: "OpenAI", url: "https://www.1point3acres.com/interview/problems/company/openai", dated: "2026-12" };
+const STRIPE: Source = { company: "Stripe", url: "https://dglearning.substack.com/p/inside-the-stripe-2026-interview", dated: "2026-06" };
 const AIRBNB: Source = { company: "Airbnb", url: "https://www.1point3acres.com/interview/problems/company/airbnb", dated: "2026-12" };
 const ANTHROPIC: Source = { company: "Anthropic", url: "https://www.1point3acres.com/interview/problems/company/anthropic", dated: "2026-12" };
 
@@ -52,6 +54,18 @@ export const SOURCES: Record<string, Source[]> = {
   "firmware-spread": [AMAZON, GOOGLE_POST, OPENAI_BANK],
   "docking-bays": [AIRBNB, GOOGLE_POST, OPENAI],
   "next-busier-hour": [AMAZON],
+  "shared-lead": [GOOGLE_POST, META],
+  "menu-to-text": [AMAZON, GOOGLE_L4, META, MICROSOFT, UBER],
+  "convoy-flip": [META, MICROSOFT],
+  "merge-shard-feeds": [AMAZON, MICROSOFT],
+  "live-median": [AMAZON],
+  "split-hashtag": [AMAZON, GOOGLE_L4],
+  "best-paid-bookings": [AMAZON],
+  "peak-window": [AMAZON],
+  "keypad-trace": [AMAZON, MICROSOFT],
+  "best-exchange": [AMAZON, STRIPE],
+  "raffle-pool": [AMAZON, GOOGLE_POST],
+  "command-bar": [GOOGLE_POST],
 };
 
 const inWords = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);

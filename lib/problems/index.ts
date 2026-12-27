@@ -17,6 +17,18 @@ import { problem as testedSettings } from "./tested-settings.ts";
 import { problem as firmwareSpread } from "./firmware-spread.ts";
 import { problem as dockingBays } from "./docking-bays.ts";
 import { problem as nextBusierHour } from "./next-busier-hour.ts";
+import { problem as sharedLead } from "./shared-lead.ts";
+import { problem as menuToText } from "./menu-to-text.ts";
+import { problem as convoyFlip } from "./convoy-flip.ts";
+import { problem as mergeShardFeeds } from "./merge-shard-feeds.ts";
+import { problem as liveMedian } from "./live-median.ts";
+import { problem as splitHashtag } from "./split-hashtag.ts";
+import { problem as bestPaidBookings } from "./best-paid-bookings.ts";
+import { problem as peakWindow } from "./peak-window.ts";
+import { problem as keypadTrace } from "./keypad-trace.ts";
+import { problem as bestExchange } from "./best-exchange.ts";
+import { problem as rafflePool } from "./raffle-pool.ts";
+import { problem as commandBar } from "./command-bar.ts";
 import { problem as recentCache } from "./recent-cache.ts";
 import { problem as configStore } from "./config-store.ts";
 import { problem as workQueue } from "./work-queue.ts";
@@ -39,6 +51,18 @@ export const PROBLEMS: Problem[] = [
   firmwareSpread,
   dockingBays,
   nextBusierHour,
+  sharedLead,
+  menuToText,
+  convoyFlip,
+  mergeShardFeeds,
+  liveMedian,
+  splitHashtag,
+  bestPaidBookings,
+  peakWindow,
+  keypadTrace,
+  bestExchange,
+  rafflePool,
+  commandBar,
   recentCache,
   configStore,
   workQueue,
