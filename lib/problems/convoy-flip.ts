@@ -37,8 +37,8 @@ def flip_squads(first, size: int):
       prompt:
         "Implement flip_squads(first, size). first is a Truck, or None for an empty road, and size is at least 1. Squads are counted from the front. If the last squad isn't full, it stays in its order. Relink the trucks you were given: don't make new ones or change their ids. The last test has 1,200 squads, too many for one nested call each.",
       tests: [
-        { name: "squads of two", code: HELPERS + "assert ids_of(flip_squads(line_up([1, 2, 3, 4]), 2)) == [2, 1, 4, 3]" },
-        { name: "short last squad stays", code: HELPERS + "assert ids_of(flip_squads(line_up([1, 2, 3, 4, 5]), 3)) == [3, 2, 1, 4, 5]" },
+        { name: "squads of two", code: HELPERS + "assert ids_of(flip_squads(line_up([7, 3, 9, 5, 8, 6]), 2)) == [3, 7, 5, 9, 6, 8]" },
+        { name: "short last squad stays", code: HELPERS + "assert ids_of(flip_squads(line_up([8, 4, 6, 9, 2, 7, 5, 1]), 3)) == [6, 4, 8, 7, 2, 9, 5, 1]" },
         { name: "whole line is one squad", code: HELPERS + "assert ids_of(flip_squads(line_up([1, 2, 3]), 3)) == [3, 2, 1]" },
         { name: "squad bigger than the line", code: HELPERS + "assert ids_of(flip_squads(line_up([1, 2]), 5)) == [1, 2]" },
         { name: "squads of one", code: HELPERS + "assert ids_of(flip_squads(line_up([1, 2, 3]), 1)) == [1, 2, 3]" },
