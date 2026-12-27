@@ -274,7 +274,7 @@ test("the problem list searches and filters, and a problem leads back to the sam
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(rows).toHaveCount(PROBLEMS.length);
 
-  const topic = "sorting";
+  const topic = "graphs"; // big enough to show without "Show all"
   await page.getByRole("navigation", { name: "Topics" }).getByRole("button", { name: new RegExp(topic, "i") }).click();
   await expect(rows).toHaveCount(PROBLEMS.filter((p) => p.topics.includes(topic)).length);
   await page.getByRole("combobox", { name: "Difficulty" }).selectOption("hard");
