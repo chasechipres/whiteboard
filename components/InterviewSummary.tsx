@@ -1,4 +1,5 @@
 import type { Ref } from "react";
+import { Icon } from "./Icon.tsx";
 import { summarize, type Interview } from "@/lib/interview.ts";
 import type { Part } from "@/lib/types.ts";
 
@@ -13,7 +14,7 @@ export function InterviewSummary({ interview, parts, onClose, cardRef }: { inter
         const at = interview.passedAt[i];
         return (
           <div key={i} className={`result ${at === null ? "" : "pass"}`}>
-            <span className="mark">{at === null ? "·" : "✓"}</span>
+            <span className="mark">{at === null ? "·" : <Icon name="check" size={15} />}</span>
             <span>
               {part.title}
               {" "}
@@ -22,7 +23,7 @@ export function InterviewSummary({ interview, parts, onClose, cardRef }: { inter
           </div>
         );
       })}
-      {!solved && <p className="muted small">The coach is back below, and your code is still here if you want to finish.</p>}
+      {!solved && <p className="muted small">The coach is back, and your code is still here if you want to finish.</p>}
       <button className="btn" onClick={onClose}>Close summary</button>
     </section>
   );

@@ -57,6 +57,17 @@ describe("PyRunner", () => {
     assert.deepEqual(seen, ["loading", "ready"]);
   });
 
+  it("runs typed input and passes its value on", async () => {
+    latest().say({ type: "ready" });
+    const done = runner.runInput("x = 1", "x + 1", (e) => events.push(e));
+    const sent = latest().sent[0] as { id: number; code: string; input?: string; tests?: unknown };
+    assert.deepEqual([sent.input, sent.tests], ["x + 1", undefined]);
+    latest().say({ id: sent.id, type: "value", value: "2" });
+    latest().say({ id: sent.id, type: "done" });
+    await done;
+    assert.deepEqual(events[0], { type: "value", value: "2" });
+  });
+
   it("ends a waiting run right away when Python fails to load", async () => {
     const done = run();
     latest().say({ type: "fatal", error: "no pyodide" });
