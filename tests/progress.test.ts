@@ -5,7 +5,9 @@ import {
   HINT_COST,
   PART_XP,
   PROGRESS_KEY,
+  addRun,
   countAttempt,
+  history,
   levelFor,
   loadProgress,
   partXp,
@@ -16,6 +18,7 @@ import {
   touchStreak,
   weakTopics,
   type Progress,
+  type RunMark,
 } from "../lib/progress.ts";
 
 import { getProblem } from "../lib/problems/index.ts";
@@ -210,5 +213,29 @@ describe("saved progress", () => {
     } finally {
       delete (globalThis as { window?: unknown }).window;
     }
+  });
+});
+
+describe("the coach's history", () => {
+  const run = (after: number, passed = 1): Omit<RunMark, "n"> => ({ part: 0, passed, total: 5, after });
+  const names = (steps: ReturnType<typeof history<string>>) =>
+    steps.map((s) => (s.kind === "hint" ? s.hint : s.kind === "run" ? `run ${s.run.n}` : `${s.count} more`));
+
+  it("numbers runs without starting over, and keeps the latest ones", () => {
+    let runs: RunMark[] = [];
+    for (let i = 0; i < 40; i++) runs = addRun(runs, run(0));
+    assert.equal(runs.length, 30);
+    assert.deepEqual([runs[0].n, runs.at(-1)!.n], [11, 40]);
+  });
+
+  it("puts each run where it happened between the hints", () => {
+    const runs = [run(0), run(1), run(2)].reduce<RunMark[]>(addRun, []);
+    assert.deepEqual(names(history(runs, ["nudge", "concept"])), ["run 1", "nudge", "run 2", "concept", "run 3"]);
+  });
+
+  it("lists only the last two of many runs in a row", () => {
+    const runs = [run(0), run(0), run(0), run(0), run(1)].reduce<RunMark[]>(addRun, []);
+    assert.deepEqual(names(history(runs, ["nudge"])), ["2 more", "run 3", "run 4", "nudge", "run 5"]);
+    assert.deepEqual(names(history([], ["nudge"])), ["nudge"]);
   });
 });

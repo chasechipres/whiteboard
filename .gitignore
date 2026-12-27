@@ -10,4 +10,3 @@ next-env.d.ts
 public/pyodide/
 .DS_Store
 docs/.video/
-mock/out/

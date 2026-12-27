@@ -1,84 +1,124 @@
-// Captures the README's screenshots and the replay video from the built demo: `npm run screenshots`.
+// Pictures of the built demo: `npm run screenshots`. The README's go to docs/, in both themes, with the replay video.
+// Every other state worth a look before a merge goes to test-results/looks/ (uploaded by the screenshots workflow).
 import { mkdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { playToTimesUp } from "./interview.ts";
+import { minutesIn, playToTimesUp, pythonReady } from "./interview.ts";
+import { ALMOST_PROGRESS, seed } from "./seed.ts";
 
-const out = join(import.meta.dirname, "..", "docs");
-mkdirSync(join(out, "screenshots"), { recursive: true });
+const docs = join(import.meta.dirname, "..", "docs");
+const looks = join(import.meta.dirname, "..", "test-results", "looks");
+mkdirSync(join(docs, "screenshots"), { recursive: true });
 
-/** A few days of practice, so the stats bar, skill tree and cards look lived in. */
-async function seedProgress(page: Page) {
-  await page.addInitScript(() => {
-    const day = (n: number) => new Date(Date.now() - n * 86400000).toLocaleDateString("en-CA");
-    const progress = {
-      xp: 236,
-      streak: 6,
-      lastDay: day(1),
-      days: { [day(1)]: 2, [day(2)]: 1, [day(3)]: 3 },
-      topics: {
-        hashing: { attempts: 3, hints: 1, solved: 3 },
-        arrays: { attempts: 1, hints: 0, solved: 1 },
-        intervals: { attempts: 1, hints: 3, solved: 1 },
-        sorting: { attempts: 1, hints: 3, solved: 1 },
-        design: { attempts: 2, hints: 1, solved: 2 },
-      },
-      problems: {
-        "matching-orders": { partsDone: 1, hintLevels: [0], xpEarned: 30 },
-        "merge-windows": { partsDone: 1, hintLevels: [3], xpEarned: 8 },
-        "recent-cache": { partsDone: 2, hintLevels: [1, 0, 0], xpEarned: 36 },
-      },
-    };
-    if (!localStorage.getItem("whiteboard-progress-v1")) localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
+const run = async (page: Page) => {
+  await page.getByRole("button", { name: /Run tests/ }).click();
+  await expect(page.getByRole("button", { name: /Run tests/ })).toBeEnabled();
+};
+
+for (const theme of ["dark", "light"] as const) {
+  const name = (picture: string) => join(docs, "screenshots", theme === "dark" ? `${picture}.png` : `${picture}-light.png`);
+  const look = (picture: string) => join(looks, `${theme}-${picture}.png`);
+
+  test(`${theme}: home`, async ({ page }) => {
+    await seed(page, theme);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("");
+    await expect(page.locator(".problem").first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: name("home") });
+    await page.screenshot({ path: look("home-full"), fullPage: true });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.screenshot({ path: look("home-1024") });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("searchbox").fill("cache");
+    await page.screenshot({ path: look("home-search") });
+  });
+
+  test(`${theme}: a failed test, with the coach's hints`, async ({ page }) => {
+    await seed(page, theme, ALMOST_PROGRESS);
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.goto("practice/merge-windows/");
+    await pythonReady(page);
+    await run(page);
+    await page.getByRole("button", { name: /Nudge hint/ }).click();
+    await expect(page.locator(".bubble")).toHaveCount(1);
+    await page.getByRole("button", { name: /Concept hint/ }).click();
+    await expect(page.locator(".bubble")).toHaveCount(2);
+    await run(page);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: name("practice") });
+    for (const [width, height] of [[1280, 760], [1024, 768]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: look(`practice-${width}`) });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: "Your input" }).click();
+    await page.getByRole("button", { name: /Run input/ }).click();
+    await expect(page.locator(".own-input dd")).toHaveCount(1);
+    await page.screenshot({ path: look("your-input") });
+    await page.getByRole("button", { name: "Hide the problem" }).click();
+    await page.getByRole("button", { name: "Hide the coach" }).click();
+    await page.getByRole("separator", { name: "Tests panel size" }).press("Enter");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: look("folded") });
+  });
+
+  test(`${theme}: a build with parts, before anything runs`, async ({ page }) => {
+    await seed(page, theme);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("practice/recent-cache/");
+    await pythonReady(page);
+    await page.screenshot({ path: look("parts") });
+  });
+
+  test(`${theme}: an interview running low, then its summary`, async ({ page }) => {
+    await seed(page, theme, ALMOST_PROGRESS);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("practice/merge-windows/");
+    await pythonReady(page);
+    await minutesIn(page, 0);
+    await page.getByRole("button", { name: "Interview mode" }).click();
+    await run(page);
+    await minutesIn(page, 41);
+    await expect(page.getByRole("timer")).toHaveClass(/low/);
+    await page.screenshot({ path: look("interview-low") });
+    await playToTimesUp(page);
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: name("interview") });
   });
 }
 
-test("home", async ({ page }) => {
-  await seedProgress(page);
+test("first visit", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("");
-  await expect(page.locator(".replay-card")).toHaveCount(3);
-  await page.screenshot({ path: join(out, "screenshots", "home.png"), fullPage: true });
-});
-
-test("coach mid-session", async ({ page }) => {
-  test.setTimeout(120_000);
-  await seedProgress(page);
-  await page.goto("practice/calm-stretch/?replay=1");
-  // Stop once the coach has nudged on its own and given the concept hint.
-  await expect(page.locator(".bubble")).toHaveCount(2, { timeout: 90_000 });
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: join(out, "screenshots", "coach.png") });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.screenshot({ path: join(looks, "dark-first-visit.png") });
 });
 
 test("solved", async ({ page }) => {
   test.setTimeout(120_000);
-  await seedProgress(page);
+  await seed(page);
   await page.goto("practice/merge-windows/?replay=1");
   await expect(page.getByRole("button", { name: "Tests 5/5" })).toBeVisible({ timeout: 90_000 });
   await page.waitForTimeout(400);
-  await page.screenshot({ path: join(out, "screenshots", "solved.png") });
-});
-
-test("interview summary", async ({ page }) => {
-  await playToTimesUp(page);
-  await page.waitForTimeout(800);
-  await page.screenshot({ path: join(out, "screenshots", "interview.png") });
+  await page.screenshot({ path: join(looks, "dark-solved.png") });
 });
 
 test("replay video", async ({ browser }) => {
   test.setTimeout(150_000);
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
-    recordVideo: { dir: join(out, ".video"), size: { width: 1280, height: 720 } },
+    recordVideo: { dir: join(docs, ".video"), size: { width: 1280, height: 720 } },
   });
   const page = await context.newPage();
-  await seedProgress(page);
+  await seed(page);
   await page.goto("practice/merge-windows/");
-  await expect(page.getByText("Python ready")).toBeVisible({ timeout: 60_000 });
+  await pythonReady(page);
   await page.getByRole("button", { name: /Watch a replay/ }).click();
   await expect(page.locator(".replay-pill")).toHaveText("Replay finished", { timeout: 90_000 });
   await page.waitForTimeout(2500);
   const video = page.video()!;
   await context.close();
-  renameSync(await video.path(), join(out, ".video", "replay.webm"));
+  renameSync(await video.path(), join(docs, ".video", "replay.webm"));
 });

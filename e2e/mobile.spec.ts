@@ -2,7 +2,7 @@
 // touch screen, the narrowest common Android width). A phone browser widens the whole page to fit anything that
 // overflows, which shrinks everything, so the first check is that the page stays the screen's width.
 import { expect, test, type Page } from "@playwright/test";
-import { playToTimesUp } from "./interview.ts";
+import { playToTimesUp, pythonReady, showPanel } from "./interview.ts";
 
 const WIDTH = 360;
 
@@ -17,7 +17,7 @@ async function tallEnoughToTap(page: Page, name: RegExp) {
 }
 
 test.beforeEach(async ({ page }) => {
-  // Some progress, so the top bar shows its streak, level and XP chips at full width.
+  // Some progress, so the streak and level show at full width.
   await page.addInitScript(() => {
     const progress = { xp: 1236, streak: 16, days: {}, topics: {}, problems: {} };
     window.localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
@@ -26,19 +26,33 @@ test.beforeEach(async ({ page }) => {
 
 test("home fits a phone screen", async ({ page }) => {
   await page.goto("");
-  await expect(page.locator(".replay-card")).toHaveCount(3);
+  await expect(page.locator(".problem").first()).toBeVisible();
   await fitsTheScreen(page);
-  const start = await page.locator(".hero .btn").boundingBox();
+  const start = await page.locator(".resume .btn.primary").boundingBox();
   expect((start?.x ?? 0) + (start?.width ?? 0)).toBeLessThanOrEqual(WIDTH);
 });
 
 test("a problem fits a phone screen and its buttons are easy to tap", async ({ page }) => {
   await page.goto("practice/work-queue/");
-  await expect(page.getByText("Python ready")).toBeVisible({ timeout: 60_000 });
+  await pythonReady(page);
   await fitsTheScreen(page);
-  await tallEnoughToTap(page, /Run tests/);
   await tallEnoughToTap(page, /Interview mode/);
-  await tallEnoughToTap(page, /Hint: Nudge/);
+  await tallEnoughToTap(page, /Light mode/);
+  await showPanel(page, "Code");
+  await expect(page.locator(".monaco-editor").first()).toBeInViewport();
+  await tallEnoughToTap(page, /Run tests/);
+  await page.getByRole("button", { name: /Run tests/ }).click();
+  // The first failure shows right under the code, and the rest are in Tests.
+  await expect(page.locator(".result.fail").first()).toBeInViewport();
+  await expect(page.locator(".result:visible")).toHaveCount(1);
+  await fitsTheScreen(page);
+  await showPanel(page, "Tests");
+  await expect(page.locator(".result:visible")).not.toHaveCount(1);
+  await tallEnoughToTap(page, /Your input/);
+  await fitsTheScreen(page);
+  await showPanel(page, "Coach");
+  await tallEnoughToTap(page, /Nudge hint/);
+  await fitsTheScreen(page);
 });
 
 test("a replay brings the coach's hint into view", async ({ page }) => {

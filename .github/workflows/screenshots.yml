@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    paths: [app/**, components/**, lib/replays/**, e2e/screenshots.spec.ts, scripts/make-gif.mjs]
+    paths: [app/**, components/**, lib/replays/**, e2e/**, scripts/make-gif.mjs]
 
 permissions:
   contents: read
@@ -29,13 +29,28 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run build:demo
       - run: npx playwright install --with-deps chromium
-      - run: node mock/build.mjs && node mock/shoot.mjs
+      - run: sudo apt-get install -y ffmpeg
+      - run: npm run screenshots
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
           path: |
             docs/screenshots/
+            docs/replay.gif
+          retention-days: 14
+      # Every screen at five phone sizes, with a report per phone of overflow and small tap targets.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobile-audit
+          path: test-results/mobile-audit/
+          retention-days: 14
+      # The states the README doesn't show, in both themes, for a look before merging.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: looks
+          path: test-results/looks/
           retention-days: 14
 
   commit:
@@ -49,10 +64,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: screenshots
-          path: docs/screenshots
+          path: docs
       - name: Commit the pictures
         run: |
-          git add docs/screenshots
+          git add docs/screenshots docs/replay.gif
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
             commit -m "Update screenshots and replay GIF"

@@ -1,8 +1,17 @@
 "use client";
 import Editor, { type BeforeMount, type OnMount } from "@monaco-editor/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { CoachPanel } from "./CoachPanel.tsx";
+import { Divider } from "./Divider.tsx";
+import { Icon, type IconName } from "./Icon.tsx";
+import { OwnInput } from "./OwnInput.tsx";
+import { Results } from "./Results.tsx";
 import { Mascot } from "./Mascot.tsx";
+import { ThemeToggle, useTheme } from "./ThemeToggle.tsx";
+import { FILTERS_KEY } from "@/lib/catalog.ts";
+import { startingInput } from "@/lib/ownInput.ts";
+import { PANES_KEY, defaultPanes, readPanes, type Pane, type Side } from "@/lib/panes.ts";
 import { NOT_RUNNING, PyRunner, type PyStatus, type RunTest } from "@/lib/runner.ts";
 import { DEMO } from "@/lib/site.ts";
 import { getReplay } from "@/lib/replays/index.ts";
@@ -13,7 +22,7 @@ import { InterviewSummary } from "./InterviewSummary.tsx";
 import { INTERVIEW_MINUTES, deadlineOf, endInterview, recordRun, startInterview, summarize, type Interview } from "@/lib/interview.ts";
 import {
   CLEAN_BONUS,
-  HINT_COST,
+  addRun,
   countAttempt,
   loadProgress,
   partXp,
@@ -23,9 +32,9 @@ import {
   today,
   touchStreak,
   type CoachMsg as SavedHint,
+  type RunMark,
 } from "@/lib/progress.ts";
 import {
-  HINT_LEVEL_NAMES,
   type HintLevel,
   type HintRequest,
   type HintResponse,
@@ -38,6 +47,20 @@ type CoachMsg = SavedHint & {
   replay?: boolean;
 };
 
+type ShownRun = RunMark & { replay?: boolean };
+
+/** What the "Your input" tab last ran. */
+export type Ran = { value?: string | null; error?: string; printed?: string };
+
+/** What a phone shows, one at a time. Wider screens show everything. */
+type View = "problem" | "code" | "tests" | "coach";
+const VIEWS: { view: View; name: string; icon: IconName | null }[] = [
+  { view: "problem", name: "Problem", icon: "file" },
+  { view: "code", name: "Code", icon: "code" },
+  { view: "tests", name: "Tests", icon: "tests" },
+  { view: "coach", name: "Coach", icon: null },
+];
+
 /** What the coach is told about the last run. */
 type RunOutcome = { results: TestResult[]; compileError: string | null; timedOut: boolean };
 
@@ -45,6 +68,8 @@ type CoachStatus = { source: "claude-code" | "written"; detail: string };
 
 const IDLE_MS = 90_000;
 const TYPE_MS = 28;
+/** Minutes left when the interview timer turns red. */
+const LOW_MINUTES = 5;
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 function bringIntoView(el: Element) {
@@ -52,16 +77,44 @@ function bringIntoView(el: Element) {
   el.scrollIntoView({ block: "nearest", behavior: smooth ? "smooth" : "auto" });
 }
 
-/**
- * On a phone the prompt, coach and editor stack in one column, so a replay would type and get hints off screen.
- * There, bring whatever the replay is acting on into view. Wide screens show everything at once and never scroll.
- */
-function follow(el: Element | null | undefined) {
-  if (!el || !window.matchMedia("(max-width: 860px)").matches) return;
-  const r = el.getBoundingClientRect();
-  if (r.top >= 0 && r.bottom <= window.innerHeight) return;
-  bringIntoView(el);
-}
+/** The editor in each theme's colors, from the same palette as globals.css. */
+const editorTheme = (base: "vs-dark" | "vs", c: Record<"bg" | "ink" | "keyword" | "string" | "number" | "comment" | "line" | "gutter" | "select" | "cursor" | "guide", string>) => ({
+  base,
+  inherit: true,
+  rules: [
+    { token: "", foreground: c.ink },
+    { token: "keyword", foreground: c.keyword },
+    { token: "string", foreground: c.string },
+    { token: "number", foreground: c.number },
+    { token: "comment", foreground: c.comment, fontStyle: "italic" },
+    { token: "type", foreground: c.number },
+  ],
+  colors: {
+    "editor.background": `#${c.bg}`,
+    "editor.foreground": `#${c.ink}`,
+    "editor.lineHighlightBackground": `#${c.line}`,
+    "editor.lineHighlightBorder": `#${c.line}`,
+    "editorLineNumber.foreground": `#${c.gutter}`,
+    "editorLineNumber.activeForeground": `#${c.ink}`,
+    "editor.selectionBackground": `#${c.select}`,
+    "editorCursor.foreground": `#${c.cursor}`,
+    "editorIndentGuide.background1": `#${c.guide}`,
+    "editorIndentGuide.activeBackground1": `#${c.gutter}`,
+    "editorBracketHighlight.foreground1": `#${c.ink}`,
+    "editorBracketHighlight.foreground2": `#${c.keyword}`,
+    "editorBracketHighlight.foreground3": `#${c.string}`,
+  },
+});
+const EDITOR_THEMES = {
+  dark: editorTheme("vs-dark", {
+    bg: "121110", ink: "ece6dc", keyword: "b4b3ff", string: "ffb79c", number: "8bd9b1", comment: "988f84",
+    line: "1d1c1a", gutter: "6d665d", select: "3f3d66", cursor: "ff8f70", guide: "2a2826",
+  }),
+  light: editorTheme("vs", {
+    bg: "fffefc", ink: "2b2620", keyword: "4f49c8", string: "a8431f", number: "0b7a50", comment: "716959",
+    line: "f6f3ed", gutter: "9a9184", select: "d9d7ff", cursor: "d4532c", guide: "e9e4da",
+  }),
+};
 
 export function Pad({ problem }: { problem: Problem }) {
   const runner = useRef<PyRunner | null>(null);
@@ -76,7 +129,15 @@ export function Pad({ problem }: { problem: Problem }) {
   const [runNote, setRunNote] = useState<string | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [running, setRunning] = useState(false);
-  const [tab, setTab] = useState<"tests" | "console">("tests");
+  const [tab, setTab] = useState<"tests" | "input" | "output">("tests");
+  const [view, setView] = useState<View>("problem");
+  const [runs, setRuns] = useState<ShownRun[]>([]);
+  const [input, setInput] = useState(() => startingInput(problem, 0));
+  const [ran, setRan] = useState<Ran | null>(null);
+  const [panes, setPanes] = useState(defaultPanes);
+  const [allProblems, setAllProblems] = useState("/");
+  const [seenHints, setSeenHints] = useState(0);
+  const theme = useTheme();
   const [coach, setCoach] = useState<CoachMsg[]>([]);
   const coachRef = useRef(coach);
   coachRef.current = coach;
@@ -101,7 +162,6 @@ export function Pad({ problem }: { problem: Problem }) {
   const replayToken = useRef(0);
   // Ends when the page is left, so a live hint nobody will read stops using the Claude plan.
   const leaving = useRef<AbortController | null>(null);
-  const workPane = useRef<HTMLElement>(null);
   // Recording (local only, ?record in the URL): code snapshots, runs and hints, saved as a replay file.
   const recorder = useRef<{ last: number; code: string; steps: ReplayStep[] } | null>(null);
   const replayFor = useMemo(() => getReplay(problem.id), [problem]);
@@ -114,8 +174,34 @@ export function Pad({ problem }: { problem: Problem }) {
     setPartsDone(pp.partsDone);
     setUnlocked(Math.min(pp.partsDone, problem.parts.length - 1));
     setHintLevels(pp.hintLevels);
-    setCoach(restoreHints(problem, pp));
+    const hints = restoreHints(problem, pp);
+    setCoach(hints);
+    setSeenHints(hints.length);
+    setRuns(pp.runs ?? []);
+    setInput(pp.input ?? startingInput(problem, Math.min(pp.partsDone, problem.parts.length - 1)));
+    setAllProblems(`/${window.sessionStorage.getItem(FILTERS_KEY) ?? ""}`);
   }, [problem]);
+
+  // Before the first paint in the browser, so saved panel sizes don't jump into place.
+  useLayoutEffect(() => setPanes(readPanes(window.localStorage.getItem(PANES_KEY))), []);
+  const setPane = (side: Side, pane: Pane) => {
+    const next = { ...panes, [side]: pane };
+    setPanes(next);
+    try {
+      window.localStorage.setItem(PANES_KEY, JSON.stringify(next));
+    } catch {
+      // Storage is off: the sizes last until the page is closed.
+    }
+  };
+
+  const editInput = (next: string) => {
+    setInput(next);
+    const p = loadProgress();
+    const pp = problemProgress(p, problem.id, problem.parts.length);
+    pp.input = next;
+    p.problems[problem.id] = pp;
+    saveProgress(p);
+  };
 
   // Saves the code shortly after typing pauses, and right away when the page is left.
   const unsaved = useRef<{ code: string; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -321,9 +407,26 @@ export function Pad({ problem }: { problem: Problem }) {
     });
     setRunning(false);
     lastActive.current = Date.now();
+    // Repeat-fail trigger, and a line in the history: the same first failure twice in a row.
+    const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (stopped ? "timeout" : null);
+    const same = firstFail !== null && firstFail === lastFailing.current;
+    const mark = (after: number): Omit<RunMark, "n"> => ({
+      part: unlocked,
+      passed: collected.filter((r) => r.passed).length,
+      total: tests.length,
+      ...(same && { same }),
+      ...((compile || stopped) && { stopped: compile ? "error" : "slow" }),
+      after,
+    });
+    if (inReplay) setRuns((all) => addRun(all, mark(coachRef.current.filter((m) => m.replay).length)).map((x, i, l) => (i === l.length - 1 ? { ...x, replay: true } : x)));
     if (!inReplay && (collected.length || compile || stopped)) {
       const p = loadProgress();
-      if (countAttempt(p, problem, unlocked)) saveProgress(p);
+      countAttempt(p, problem, unlocked);
+      const pp = problemProgress(p, problem.id, problem.parts.length);
+      pp.runs = addRun(pp.runs ?? [], mark(pp.hints?.filter((h) => h.part === unlocked).length ?? 0));
+      p.problems[problem.id] = pp;
+      saveProgress(p);
+      setRuns(pp.runs);
       // A run started before the end still counts, even if it finishes after.
       if (runIn) setSession((s) => (s?.startedAt === runIn.startedAt ? recordRun(s, problem.parts, collected, Date.now()) : s));
     }
@@ -355,11 +458,27 @@ export function Pad({ problem }: { problem: Problem }) {
       setRunNote(`Part ${unlocked + 1} passes, but an earlier part is failing again. Fix its red test to ${last ? "finish" : `open part ${unlocked + 2}`}.`);
     }
 
-    // Repeat-fail trigger: the same first failure twice in a row.
-    const firstFail = compile ? `compile:${compile}` : collected.find((r) => !r.passed)?.name ?? (stopped ? "timeout" : null);
-    if (firstFail && firstFail === lastFailing.current) autoNudge("repeat-fail", { results: collected, compileError: compile, timedOut: stopped });
+    if (same) autoNudge("repeat-fail", { results: collected, compileError: compile, timedOut: stopped });
     lastFailing.current = firstFail;
   }, [running, tests, unlocked, problem, interview, session, recordPass, autoNudge, record, recordCode]);
+
+  const runInput = async () => {
+    if (!runner.current || running || python !== "ready") return;
+    setRunning(true);
+    setRan(null);
+    const next: Ran = {};
+    await runner.current.runInput(codeRef.current, input, (e) => {
+      if (e.type === "value") next.value = e.value;
+      else if (e.type === "input-error") next.error = e.error;
+      else if (e.type === "compile") next.error = `Your code didn't run: ${e.error}`;
+      else if (e.type === "stdout") next.printed = e.text;
+      else if (e.type === "timeout") next.error = `Stopped after ${e.seconds} seconds.`;
+      else if (e.type === "fatal") next.error = e.error;
+    });
+    setRan(next);
+    setRunning(false);
+    lastActive.current = Date.now();
+  };
 
   const retryPython = () => {
     setRunNote(null);
@@ -378,6 +497,9 @@ export function Pad({ problem }: { problem: Problem }) {
       setReplay(r);
       setReplayDone(false);
       setCoach((c) => c.filter((m) => !m.replay));
+      setRuns([]);
+      lastFailing.current = null;
+      setTab("tests");
       setResults([]);
       setCompileError(null);
       setTimedOut(false);
@@ -389,7 +511,7 @@ export function Pad({ problem }: { problem: Problem }) {
         await sleep(step.wait);
         if (!alive()) return;
         if (step.type === "code") {
-          follow(workPane.current);
+          setView("code");
           for (const frame of typingFrames(current, step.code)) {
             codeRef.current = frame;
             setCode(frame);
@@ -398,13 +520,12 @@ export function Pad({ problem }: { problem: Problem }) {
           }
           current = step.code;
         } else if (step.type === "run") {
-          follow(workPane.current);
+          setView("code");
           await sleep(50); // let the last frame render before the run reads it
           await runRef.current();
         } else {
           setCoach((c) => [...c, { part: 0, level: step.level, text: step.text, source: step.source, auto: step.auto, replay: true }]);
-          await sleep(50); // let the bubble render before scrolling to it
-          follow(Array.from(document.querySelectorAll(".coach .bubble")).at(-1));
+          setView("coach");
         }
         if (!alive()) return;
       }
@@ -424,8 +545,11 @@ export function Pad({ problem }: { problem: Problem }) {
     setTimedOut(false);
     setRunNote(null);
     setStdout("");
-    const saved = problemProgress(loadProgress(), problem.id, problem.parts.length).code;
-    setCode(saved ?? problem.starter);
+    const saved = problemProgress(loadProgress(), problem.id, problem.parts.length);
+    setCode(saved.code ?? problem.starter);
+    setRuns(saved.runs ?? []);
+    lastFailing.current = null;
+    setView("problem");
   }, [problem]);
 
   // ?replay in the URL starts the replay (the home page links here); ?record starts recording (not in the demo).
@@ -474,33 +598,8 @@ export function Pad({ problem }: { problem: Problem }) {
     void requestHint(next, "button", { results, compileError, timedOut });
   };
 
-  // A dark editor theme in the app's own ink, indigo and coral.
   const beforeMount: BeforeMount = (monaco) => {
-    monaco.editor.defineTheme("whiteboard", {
-      base: "vs-dark",
-      inherit: true,
-      rules: [
-        { token: "keyword", foreground: "a9abff" },
-        { token: "string", foreground: "ffb59e" },
-        { token: "number", foreground: "7fdcb4" },
-        { token: "comment", foreground: "7c7fa6", fontStyle: "italic" },
-        { token: "type", foreground: "7fdcb4" },
-      ],
-      colors: {
-        "editor.background": "#12132a",
-        "editor.lineHighlightBackground": "#1a1c3a",
-        "editor.lineHighlightBorder": "#1a1c3a",
-        "editorLineNumber.foreground": "#44476e",
-        "editorLineNumber.activeForeground": "#c9cbe6",
-        "editor.selectionBackground": "#3a3e8a",
-        "editorCursor.foreground": "#ff7a59",
-        "editorIndentGuide.background1": "#23264a",
-        "editorIndentGuide.activeBackground1": "#4b4fd6",
-        "editorBracketHighlight.foreground1": "#c9cbe6",
-        "editorBracketHighlight.foreground2": "#a9abff",
-        "editorBracketHighlight.foreground3": "#ffb59e",
-      },
-    });
+    for (const [name, t] of Object.entries(EDITOR_THEMES)) monaco.editor.defineTheme(name, t);
   };
 
   const onMount: OnMount = (editor, monaco) => {
@@ -509,11 +608,15 @@ export function Pad({ problem }: { problem: Problem }) {
 
   const stopInterview = () => {
     setSession((s) => s && endInterview(s, Date.now()));
+    setView("problem");
+    setPanes((p) => ({ ...p, left: { ...p.left, folded: false } })); // the summary shows there
     lastActive.current = Date.now(); // so the idle nudge doesn't land on top of the summary
   };
   const toggleInterview = () => {
-    if (!interview) setSession(startInterview(problem.parts.length, coach.length + (asking ? 1 : 0), Date.now()));
-    else if (window.confirm("End the interview now and see how you did?")) stopInterview();
+    if (!interview) {
+      setSession(startInterview(problem.parts.length, coach.length + (asking ? 1 : 0), Date.now()));
+      if (view === "coach") setView("problem");
+    } else if (window.confirm("End the interview now and see how you did?")) stopInterview();
   };
   useEffect(() => {
     if (summary.current) bringIntoView(summary.current);
@@ -536,149 +639,127 @@ export function Pad({ problem }: { problem: Problem }) {
         .filter(Boolean)
         .join(" ");
 
+  const inputTab = tab === "input" && !replay;
+  const runTab = inputTab ? runInput : run;
+  // While a replay plays, its own runs and hints show as one list. Otherwise the open part's, or every part's once solved.
+  const shownParts = replay
+    ? [{ runs: runs.filter((r) => r.replay), hints: coach.filter((m) => m.replay) }]
+    : problem.parts
+        .map((_, i) => ({ runs: runs.filter((r) => r.part === i), hints: coach.filter((m) => m.part === i) }))
+        .filter((_, i) => solved || i === unlocked);
+  const replayLevel = Math.max(0, ...coach.filter((m) => m.replay).map((m) => m.level));
+  const unseen = view === "coach" ? 0 : Math.max(0, coach.length - seenHints);
+  const showTab = (next: typeof tab) => {
+    setTab(next);
+    if (panes.bottom.folded) setPane("bottom", { ...panes.bottom, folded: false });
+  };
+  const show = (next: View) => {
+    setView(next);
+    setSeenHints(coach.length);
+    if (next === "code") setTab("tests"); // the code view shows the score, not the other tabs
+  };
+  const rail = (side: "left" | "right", name: string) => (
+    <button className="rail" aria-label={`Show ${name.toLowerCase()}`} aria-expanded={false} onClick={() => setPane(side, { ...panes[side], folded: false })}>
+      <Icon name="fold" size={17} />
+      <span>{name}</span>
+    </button>
+  );
+  const foldButton = (side: "left" | "right", name: string) => (
+    <button className="btn ghost icon-btn small fold" aria-label={`Hide ${name}`} title={`Hide ${name}`} onClick={() => setPane(side, { ...panes[side], folded: true })}>
+      <Icon name="fold" size={17} />
+    </button>
+  );
+
   return (
-    <main className="pad">
-      <section className="prompt-pane">
-        <div className="pane-head">
-          <Link href="/" className="muted small">← All problems</Link>
-          <div className="head-actions">
-            {recording && (
-              <button className="btn small coral" onClick={saveRecording} title="Downloads this session as a replay file">
-                ● Save recording
-              </button>
-            )}
-            {replayFor && !replay && !interview && (
-              <button className="btn small" onClick={() => void playReplay(replayFor)} title="Watch a short session with the coach">
-                ▶ Watch a replay
-              </button>
-            )}
-            <button
-              className={`btn small ${interview ? "coral" : ""}`}
-              onClick={toggleInterview}
-              disabled={!!replay}
-              title={interview ? "Ends the interview and shows how you did" : `Hides the coach and starts a ${INTERVIEW_MINUTES} minute timer`}
-            >
-              Interview mode{" "}
-              {interview && (
-                <Countdown
-                  key={session.startedAt}
-                  deadline={deadlineOf(session)}
-                  onMinute={(left) => {
-                    setMinutesLeft(left);
-                    if (left === 0) stopInterview();
-                  }}
-                />
-              )}
-            </button>
-          </div>
-        </div>
-        {session && !interview && !replay && (
-          <InterviewSummary interview={session} parts={problem.parts} onClose={() => setSession(null)} cardRef={summary} />
+    <main
+      className={["pad", interview && "interviewing", panes.left.folded && "left-folded", panes.right.folded && "right-folded", panes.bottom.folded && "bottom-folded"].filter(Boolean).join(" ")}
+      data-view={view}
+      style={{ "--left": `${panes.left.size}px`, "--right": `${panes.right.size}px`, "--bottom": `${panes.bottom.size}px` } as React.CSSProperties}
+    >
+      <header className="topbar">
+        <Link href={allProblems} className="btn ghost back"><Icon name="back" size={17} />All problems</Link>
+        <span className="spacer" />
+        {recording && (
+          <button className="btn" onClick={saveRecording} title="Downloads this session as a replay file">Save recording</button>
         )}
-        <h1>{problem.title}</h1>
-        <p className="muted small">
-          {problem.difficulty} · {problem.topics.join(" · ")}
-        </p>
-        <p>{problem.intro}</p>
+        {replayFor && !replay && !interview && (
+          <button className="btn ghost" onClick={() => void playReplay(replayFor)} title="Watch a short session with the coach">
+            <Icon name="play" size={15} /><span className="label">Watch a replay</span>
+          </button>
+        )}
+        {interview && (
+          <Countdown
+            key={session.startedAt}
+            deadline={deadlineOf(session)}
+            low={LOW_MINUTES}
+            onMinute={(left) => {
+              setMinutesLeft(left);
+              if (left === 0) stopInterview();
+            }}
+          />
+        )}
+        <button
+          className="btn"
+          onClick={toggleInterview}
+          disabled={!!replay}
+          title={interview ? "Shows how you did" : `Hides the coach and starts a ${INTERVIEW_MINUTES} minute timer`}
+        >
+          {interview ? "End interview" : <><Icon name="timer" size={16} /><span className="label">Interview mode</span></>}
+        </button>
+        <ThemeToggle />
+      </header>
 
-        {problem.parts.map((part, i) => {
-          const state = i < partsDone ? "done" : i <= unlocked ? "open" : "locked";
-          return (
-            <div key={i} className={`part ${state}`}>
-              <h3>
-                {state === "done" ? "✓ " : state === "locked" ? "🔒 " : ""}
-                {part.title}
-              </h3>
-              {state === "locked" ? (
-                <p className="muted small">Opens when the part before it passes.</p>
-              ) : (
+      <section className="problem-pane" aria-label="Problem">
+        {rail("left", "Problem")}
+        <div className="scroll">
+          {session && !interview && !replay && (
+            <InterviewSummary interview={session} parts={problem.parts} onClose={() => setSession(null)} cardRef={summary} />
+          )}
+          <div className="row">
+            <h1>{problem.title}</h1>
+            {foldButton("left", "the problem")}
+          </div>
+          <p className="meta">
+            <span className="difficulty">{problem.difficulty}</span> · {problem.topics.join(", ")}
+          </p>
+          {problem.inspiredBy && <p className="meta small">{problem.inspiredBy}</p>}
+          <p>{problem.intro}</p>
+          {problem.parts.map((part, i) =>
+            i < partsDone ? (
+              <details key={i} className="part done">
+                <summary>
+                  <Icon name="check" size={16} />
+                  <h2>{part.title}<span className="sr-only"> (passed)</span></h2>
+                  <Icon name="chevron" size={15} />
+                </summary>
                 <p>{part.prompt}</p>
-              )}
-            </div>
-          );
-        })}
-
-        {!interview && (
-          <div className="coach">
-            <div className="coach-head">
-              <Mascot size={34} mood={solved ? "cheer" : "calm"} />
-              <div>
-                <strong>Coach</strong>
-                <div className="muted tiny">{status ? status.detail : "Checking…"}</div>
+              </details>
+            ) : i <= unlocked ? (
+              <div key={i} className="part open">
+                <h2>{part.title}</h2>
+                <p>{part.prompt}</p>
               </div>
-            </div>
-            {replay && (
-              <p className="tiny replay-note">
-                {replay.kind === "recorded"
-                  ? "Replaying a recorded session. These are the hints the coach gave live."
-                  : "Replaying a scripted session. The hints are this problem's written ladder, the same ones the demo gives you."}
-              </p>
-            )}
-            {!replay && coach.filter((m) => m.part === unlocked || solved).length === 0 && (
-              <p className="muted small">
-                I'll stay quiet while you work. Ask for a hint any time, or I'll offer a nudge if the same test fails twice or you pause for a while.
-              </p>
-            )}
-            <div className="hints" role="log" aria-label="Hints">
-              {coach
-                .filter((m) => (replay ? m.replay : !m.replay && (m.part === unlocked || solved)))
-                .map((m, i) => (
-                  <div key={i} className="bubble">
-                    <div className="tiny muted">
-                      {m.auto ? "Noticed you might be stuck · " : ""}
-                      {HINT_LEVEL_NAMES[m.level]}
-                      {m.source === "claude-code" ? " · live" : " · written"}
-                    </div>
-                    <p>{m.text}</p>
-                    {m.note && <div className="tiny muted">{m.note}</div>}
-                  </div>
-                ))}
-            </div>
-            {!solved && !replay && (
-              <button className="btn" onClick={askForHint} disabled={asking || level >= 4}>
-                {asking
-                  ? "Thinking…"
-                  : level >= 4
-                    ? "That's the whole ladder for this part"
-                    : `Hint: ${HINT_LEVEL_NAMES[(level + 1) as HintLevel]} (−${HINT_COST} XP)`}
-              </button>
-            )}
-          </div>
-        )}
-      </section>
-
-      <section className="work-pane" ref={workPane}>
-        <div className="editor-head">
-          <span className="lang">Python 3</span>
-          <span className="muted tiny">{{ loading: "Loading Python…", ready: "Python ready", failed: "Python isn't running" }[python]}</span>
-          <span className="spacer" />
-          {replay ? (
-            <>
-              <span className="replay-pill">{replayDone ? "Replay finished" : "▶ Replay"}</span>
-              <button className="btn small ghost" onClick={() => void playReplay(replay)}>Restart</button>
-              <button className="btn small" onClick={exitReplay}>Exit replay</button>
-            </>
-          ) : (
-            <>
-              <button className="btn small ghost" onClick={resetCode}>Reset</button>
-              {python === "failed" ? (
-                <button className="btn primary" onClick={retryPython} title="Loads Python again">Try again</button>
-              ) : (
-                <button id="run-btn" className="btn primary" onClick={run} disabled={running || python !== "ready"}>
-                  {running ? "Running…" : "Run tests"} <span className="tiny kbd">⌘↵</span>
-                </button>
-              )}
-            </>
+            ) : (
+              <div key={i} className="part locked">
+                <h2><Icon name="lock" size={15} />{part.title}</h2>
+                <p>Opens when the part before it passes.</p>
+              </div>
+            ),
           )}
         </div>
+        <Divider side="left" pane={panes.left} onChange={(p) => setPane("left", p)} />
+      </section>
+
+      <section className="work" aria-label="Code and tests">
         <div className="editor">
           <Editor
             height="100%"
             language="python"
-            theme="whiteboard"
+            theme={theme}
             beforeMount={beforeMount}
             value={code}
             onMount={onMount}
+            loading={<span className="muted small">Loading the editor…</span>}
             onChange={(v) => {
               if (!replaying.current) edit(v ?? "");
             }}
@@ -687,9 +768,10 @@ export function Pad({ problem }: { problem: Problem }) {
               fontFamily: "var(--font-mono), ui-monospace, Menlo, monospace",
               lineHeight: 22,
               fontLigatures: false,
-              padding: { top: 6 },
+              padding: { top: 14 },
               renderLineHighlight: "all",
               minimap: { enabled: false },
+              overviewRulerLanes: 0,
               quickSuggestions: false,
               suggestOnTriggerCharacters: false,
               wordBasedSuggestions: "off",
@@ -698,48 +780,97 @@ export function Pad({ problem }: { problem: Problem }) {
               scrollBeyondLastLine: false,
               readOnly: !!replay,
               automaticLayout: true,
+              ariaLabel: "Python code",
             }}
           />
         </div>
-        <div className="console">
-          <div className="tabs">
-            <button className={tab === "tests" ? "on" : ""} aria-pressed={tab === "tests"} onClick={() => setTab("tests")}>
-              Tests {results.length ? `${passCount}/${tests.length}` : ""}
-            </button>
-            <button className={tab === "console" ? "on" : ""} aria-pressed={tab === "console"} onClick={() => setTab("console")}>
-              Output
-            </button>
-          </div>
-          {tab === "tests" ? (
-            <div className="results">
-              {compileError && <div className="fail">Your code didn't run: {compileError}</div>}
-              {runNote && <div className="fail">{runNote}</div>}
-              {python === "failed" && !runNote && <div className="fail">{NOT_RUNNING}</div>}
-              {!results.length && !compileError && !runNote && python !== "failed" && (
-                <p className="muted small">Run the tests to check the open parts. Earlier parts are re-checked too.</p>
-              )}
-              {tests.map((t) => {
-                const r = results.find((x) => x.name === t.name && x.part === t.part);
-                return (
-                  <div key={`${t.part}-${t.name}`} className={`result ${r ? (r.passed ? "pass" : "fail") : ""}`}>
-                    <span className="mark">{r ? (r.passed ? "✓" : "✗") : "·"}</span>
-                    <span>
-                      {problem.parts.length > 1 ? `Part ${t.part + 1}: ` : ""}
-                      {t.name}
-                    </span>
-                    {r?.error && <code>{r.error}</code>}
-                  </div>
-                );
-              })}
+        <div className="tests-pane">
+          <Divider side="bottom" pane={panes.bottom} onChange={(p) => setPane("bottom", p)} />
+          <div className="tests-head">
+            <div className="tabs">
+              <button aria-pressed={tab === "tests"} onClick={() => showTab("tests")}>
+                Tests{" "}
+                {results.length > 0 && <span className={`score ${running ? "" : passCount === tests.length ? "ok" : "bad"}`}>{passCount}/{tests.length}</span>}
+              </button>
+              {!replay && <button aria-pressed={tab === "input"} onClick={() => showTab("input")}>Your input</button>}
+              <button aria-pressed={tab === "output"} onClick={() => showTab("output")}>Output</button>
             </div>
-          ) : (
-            <pre className="stdout">{stdout || "print() output shows up here."}</pre>
-          )}
+            <span className="spacer" />
+            {replay ? (
+              <>
+                <span className="replay-pill">{replayDone ? "Replay finished" : "Replay"}</span>
+                <button className="btn ghost" onClick={() => void playReplay(replay)}>Restart</button>
+                <button className="btn" onClick={exitReplay}>Exit replay</button>
+              </>
+            ) : (
+              <>
+                <button className="btn ghost icon-btn reset" aria-label="Reset code" title="Back to the starter code" onClick={resetCode}><Icon name="reset" size={17} /></button>
+                {python === "failed" ? (
+                  <button className="btn primary" onClick={retryPython} title="Loads Python again">Try again</button>
+                ) : (
+                  <button id="run-btn" className="btn primary" onClick={() => void runTab()} disabled={running || python !== "ready"}>
+                    {python === "loading" ? "Loading Python…" : running ? "Running…" : inputTab ? "Run input" : "Run tests"}
+                    {python === "ready" && !running && <kbd>⌘↵</kbd>}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+          <div className="tests-body">
+            {inputTab ? (
+              <OwnInput value={input} onChange={editInput} ran={ran} onRun={() => void runInput()} />
+            ) : tab === "output" ? (
+              <pre className="stdout">{stdout || "What your code prints during the tests shows up here."}</pre>
+            ) : (
+              <div className="results">
+                {compileError && <div className="fail">Your code didn't run: {compileError}</div>}
+                {runNote && <div className="fail">{runNote}</div>}
+                {python === "failed" && !runNote && <div className="fail">{NOT_RUNNING}</div>}
+                {!results.length && !compileError && !runNote && !running && python !== "failed" && (
+                  <p className="muted small">Run the tests to check the open parts. Earlier parts are re-checked too.</p>
+                )}
+                <Results tests={tests} results={results} running={running} multipart={problem.parts.length > 1} />
+              </div>
+            )}
+          </div>
         </div>
       </section>
+
+      {!interview && (
+        <aside className="coach-pane" aria-label="Coach">
+          {rail("right", "Coach")}
+          <Divider side="right" pane={panes.right} onChange={(p) => setPane("right", p)} />
+          <CoachPanel
+            parts={shownParts}
+            level={replay ? replayLevel : level}
+            status={status ? status.detail : "Checking…"}
+            solved={solved}
+            asking={asking}
+            replayNote={
+              !replay
+                ? null
+                : replay.kind === "recorded"
+                  ? "Replaying a recorded session. These are the hints the coach gave live."
+                  : "Replaying a scripted session. The hints are this problem's written ones, the same ones the demo gives you."
+            }
+            onAsk={askForHint}
+            fold={foldButton("right", "the coach")}
+          />
+        </aside>
+      )}
+
+      <nav className="dock" aria-label="Panels">
+        {VIEWS.filter((v) => !interview || v.view !== "coach").map(({ view: v, name, icon }) => (
+          <button key={v} aria-pressed={view === v} onClick={() => show(v)}>
+            {icon ? <Icon name={icon} size={20} /> : <Mascot size={20} />}
+            {name}
+            {v === "coach" && unseen > 0 && <span className="new">{unseen}<span className="sr-only"> new</span></span>}
+          </button>
+        ))}
+      </nav>
       <div className="sr-only" role="status">{runSummary}</div>
       <div className="sr-only" role="status">{interviewNote}</div>
-      <div className="toast-area" role="status">{toast && <div className="toast">{toast}</div>}</div>
+      <div className="toast-area" role="status">{toast && <div className="toast"><Icon name="check" size={16} />{toast}</div>}</div>
     </main>
   );
 }

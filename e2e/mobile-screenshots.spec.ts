@@ -1,12 +1,14 @@
-// Phone-sized pictures of the built demo, part of `npm run screenshots`. Four iPhone 15 pictures for the README go
+// Phone-sized pictures of the built demo, part of `npm run screenshots`. The README's iPhone 15 pictures go
 // to docs/screenshots/mobile/. Every screen at five phone sizes, with a report per phone of anything wider than the
 // screen and any tap target under 44px, goes to test-results/mobile-audit/ (uploaded by the screenshots workflow).
 // A phone browser widens the page to fit what overflows, so the report compares against the phone's own width,
 // not window.innerWidth.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { playToTimesUp } from "./interview.ts";
+import { test, expect, type Browser, type Page } from "@playwright/test";
+import type { Theme } from "../lib/theme.ts";
+import { playToTimesUp, pythonReady, showPanel } from "./interview.ts";
+import { ALMOST_PROGRESS, seed } from "./seed.ts";
 
 const docs = join(import.meta.dirname, "..", "docs", "screenshots", "mobile");
 const out = join(import.meta.dirname, "..", "test-results", "mobile-audit");
@@ -22,22 +24,7 @@ const phones = [
   { name: "iphone-15-landscape", width: 852, height: 393 },
 ];
 
-async function seed(page: Page) {
-  await page.addInitScript(() => {
-    const day = (n: number) => new Date(Date.now() - n * 86400000).toLocaleDateString("en-CA");
-    const progress = {
-      xp: 236,
-      streak: 6,
-      lastDay: day(1),
-      days: { [day(1)]: 2, [day(2)]: 1, [day(3)]: 3 },
-      topics: { hashing: { attempts: 3, hints: 1, solved: 3 }, intervals: { attempts: 1, hints: 3, solved: 1 } },
-      problems: { "merge-windows": { partsDone: 1, hintLevels: [3], xpEarned: 8 } },
-    };
-    if (!localStorage.getItem("whiteboard-progress-v1")) localStorage.setItem("whiteboard-progress-v1", JSON.stringify(progress));
-  });
-}
-
-async function open(browser: Browser, phone: (typeof phones)[number]) {
+async function open(browser: Browser, phone: (typeof phones)[number], theme: Theme) {
   const context = await browser.newContext({
     viewport: { width: phone.width, height: phone.height },
     deviceScaleFactor: 2,
@@ -45,7 +32,7 @@ async function open(browser: Browser, phone: (typeof phones)[number]) {
     hasTouch: true,
   });
   const page = await context.newPage();
-  await seed(page);
+  await seed(page, theme, ALMOST_PROGRESS);
   return { context, page };
 }
 
@@ -60,7 +47,7 @@ async function measure(page: Page, vw: number) {
       if (r.width && r.right > vw + 1 && !el.closest(".monaco-editor")) wide.push(`${label(el)} right=${Math.round(r.right)}`);
     }
     const small: string[] = [];
-    for (const el of Array.from(document.querySelectorAll("a, button"))) {
+    for (const el of Array.from(document.querySelectorAll("a, button, input, select"))) {
       const r = el.getBoundingClientRect();
       if (r.width && r.height && (r.height < 44 || r.width < 44)) small.push(`${label(el)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
@@ -68,44 +55,48 @@ async function measure(page: Page, vw: number) {
   }, vw);
 }
 
-for (const phone of phones) {
-  test(`mobile ${phone.name}`, async ({ browser }) => {
+/** Only the README's phone is pictured in the light theme too: the layout is the same in both. */
+const runs = [...phones.map((phone) => ({ phone, theme: "dark" as Theme })), { phone: phones[1], theme: "light" as Theme }];
+
+for (const { phone, theme } of runs) {
+  const label = theme === "dark" ? phone.name : `${phone.name}-light`;
+  test(`mobile ${label}`, async ({ browser }) => {
     test.setTimeout(150_000);
-    const { context, page } = await open(browser, phone);
+    const { context, page } = await open(browser, phone, theme);
     const report: Record<string, unknown> = {};
-    const shot = async (screen: string, fullPage = false) => {
-      await page.screenshot({ path: join(out, `${phone.name}-${screen}.png`), fullPage });
-      if (phone.name === forReadme && !fullPage && screen !== "editor") await page.screenshot({ path: join(docs, `${screen}.png`) });
+    const shot = async (screen: string, inReadme = false) => {
+      await page.waitForTimeout(300);
+      report[screen] = await measure(page, phone.width);
+      await page.screenshot({ path: join(out, `${label}-${screen}.png`) });
+      if (inReadme && phone.name === forReadme) await page.screenshot({ path: join(docs, theme === "dark" ? `${screen}.png` : `${screen}-light.png`) });
     };
 
     await page.goto("");
-    await expect(page.locator(".replay-card")).toHaveCount(3);
-    await shot("home");
-    await shot("home-full", true);
-    report[`${phone.name} home`] = await measure(page, phone.width);
+    await expect(page.locator(".problem").first()).toBeVisible();
+    await shot("home", theme === "dark");
+    await page.screenshot({ path: join(out, `${label}-home-full.png`), fullPage: true });
 
-    await page.goto("practice/work-queue/");
-    await expect(page.getByText("Python ready")).toBeVisible({ timeout: 60_000 });
+    await page.goto("practice/merge-windows/");
+    await pythonReady(page);
     await shot("problem");
-    report[`${phone.name} problem`] = await measure(page, phone.width);
-    await page.getByRole("button", { name: /Hint: Nudge/ }).click();
+    await showPanel(page, "Code");
+    await page.getByRole("button", { name: /Run tests/ }).click();
+    await expect(page.locator(".result.fail")).toBeVisible();
+    await shot("code", true);
+    await showPanel(page, "Tests");
+    await shot("tests");
+    await page.getByRole("button", { name: "Your input" }).click();
+    await page.getByRole("button", { name: /Run input/ }).click();
+    await expect(page.locator(".own-input dd")).toHaveCount(1);
+    await shot("your-input");
+    await showPanel(page, "Coach");
+    await page.getByRole("button", { name: /Nudge hint/ }).click();
     await expect(page.locator(".bubble")).toHaveCount(1);
-    await page.locator(".work-pane").scrollIntoViewIfNeeded();
-    await shot("editor");
-    await shot("problem-full", true);
+    await shot("coach", theme === "dark");
 
-    if (phone.name === "iphone-15" || phone.name === "iphone-se-landscape") {
-      await page.goto("practice/calm-stretch/?replay=1");
-      await expect(page.locator(".bubble")).toHaveCount(2, { timeout: 90_000 });
-      await shot("replay");
-      await shot("replay-full", true);
-      report[`${phone.name} replay`] = await measure(page, phone.width);
-    }
     await playToTimesUp(page);
-    await page.waitForTimeout(800); // the scroll to the summary
-    await shot("interview");
-    report[`${phone.name} interview`] = await measure(page, phone.width);
-    writeFileSync(join(out, `${phone.name}-report.json`), JSON.stringify(report, null, 2));
+    await shot("interview", theme === "dark");
+    writeFileSync(join(out, `${label}-report.json`), JSON.stringify(report, null, 2));
     await context.close();
   });
 }
