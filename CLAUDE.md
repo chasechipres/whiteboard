@@ -22,6 +22,8 @@ npm run test:e2e         # Playwright clicks through the built demo
   sites; take only the pattern or a reported theme and write a new statement.
 - A new problem needs a statement in `lib/problems/`, a reference solution in `solutions/`, four written hints
   per part, and `npm run test:problems` passing.
+- Name a company on a problem only through `lib/problems/sources.ts`, with a public page that says where its
+  reports come from. Never use anything behind a login, marked confidential or taken from a live test.
 - Reference solutions are read only by the server. Never import `solutions/` into client code.
 - Anything the browser loads by path (fetch, Worker, importScripts) goes through `withBase` in `lib/site.ts`
   or works out the base path itself, so the demo still works under `/whiteboard` on GitHub Pages.
