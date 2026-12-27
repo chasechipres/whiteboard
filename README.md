@@ -44,9 +44,9 @@ On a phone:
 
 - **Coding pad:** problem on the left, a Python editor on the right (autocomplete off, like a real interview), and tests plus output underneath. On a computer, a long list of results scrolls in its own panel, so the editor and the tests stay on screen together. Ctrl/Cmd+Enter runs the tests.
 - **Python runs in your browser** through Pyodide, which is bundled locally, so code never leaves your machine. A run that goes past 8 seconds is stopped, which catches infinite loops. **Run tests** turns on once Python has loaded, and if it can't load, the page says so and offers **Try again**.
-- **20 original problems:**
+- **32 original problems:**
   - Three multi-part builds where each part unlocks the next: a cache with expiry and stats, a versioned config store, and a fault-tolerant work queue.
-  - 17 pattern drills: hashing, strings, sliding window, two pointers, stacks, heaps, prefix sums, binary search, intervals, trees, grids and graphs. Most end with a test too big for the slow approach.
+  - 29 pattern drills: hashing, strings, sliding window, two pointers, stacks, linked lists, heaps, tries, prefix sums, binary search, intervals, trees, grids and graphs, backtracking and dynamic programming. Most end with a test too big for the slow approach.
   - They follow the kinds of question candidates report from big companies in public write-ups. A problem names a company only when a page that says where its reports come from supports it; the pages and their dates are in `lib/problems/sources.ts`. A report isn't a promise that you'll be asked it.
   - All statements, examples and tests are written for this app. Nothing is copied from LeetCode.
 - **Coach:** a four-step hint ladder for each part (Nudge, Concept, Plan, Fix). Plan is the next step only, never the whole approach, and Fix points at what's wrong or, if nothing is wrong yet, at what's missing or too slow. The Hint button climbs the ladder and costs a little XP. The coach also offers a free nudge on its own if the same test fails twice in a row, or if you pause for 90 seconds with tests failing. Each free nudge comes once per part. After one, the Hint button moves on to the next step instead of repeating it. Hints you've seen are still there after a reload.
