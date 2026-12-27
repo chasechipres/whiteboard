@@ -25,6 +25,25 @@ export type ProblemProgress = {
   nudged?: string[];
   /** Parts whose tests have been run at least once. */
   tried?: number[];
+  /** The latest test runs, oldest first, for the coach's history. */
+  runs?: RunMark[];
+  /** What was typed in the "Your input" tab. */
+  input?: string;
+};
+
+/** One line in the coach's history. */
+export type RunMark = {
+  /** Counts every run on the problem, so numbers don't restart when old ones are dropped. */
+  n: number;
+  part: number;
+  passed: number;
+  total: number;
+  /** The first failure is the same one as in the run before. */
+  same?: boolean;
+  /** The code stopped before any test ran, or ran past the time limit. */
+  stopped?: "error" | "slow";
+  /** How many hints this part had shown by then, which puts the run in its place between them. */
+  after: number;
 };
 
 /** attempts counts the parts tried, solved the parts passed. */
@@ -145,6 +164,34 @@ export function restoreHints(problem: Problem, pp: ProblemProgress): CoachMsg[] 
     }
   });
   return hints.sort((a, b) => a.part - b.part || a.level - b.level);
+}
+
+const RUNS_KEPT = 30;
+
+/** Adds a run to a problem's history and returns it with its number. */
+export function addRun(runs: RunMark[], run: Omit<RunMark, "n">): RunMark[] {
+  return [...runs, { ...run, n: (runs.at(-1)?.n ?? 0) + 1 }].slice(-RUNS_KEPT);
+}
+
+export type Step<H> = { kind: "hint"; hint: H } | { kind: "run"; run: RunMark } | { kind: "more"; count: number };
+
+/** One part's runs and hints in the order they happened. Of several runs in a row, only the last two are listed. */
+export function history<H>(runs: RunMark[], hints: H[]): Step<H>[] {
+  const steps: Step<H>[] = [];
+  let next = 0;
+  const runsUpTo = (shown: number) => {
+    const from = next;
+    while (next < runs.length && runs[next].after <= shown) next++;
+    const row = runs.slice(from, next);
+    if (row.length > 2) steps.push({ kind: "more", count: row.length - 2 });
+    for (const run of row.slice(-2)) steps.push({ kind: "run", run });
+  };
+  hints.forEach((hint, i) => {
+    runsUpTo(i);
+    steps.push({ kind: "hint", hint });
+  });
+  runsUpTo(Infinity);
+  return steps;
 }
 
 /** Topics sorted weakest first: low solve rate and many hints per attempt. */

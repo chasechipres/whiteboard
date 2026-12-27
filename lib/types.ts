@@ -32,6 +32,8 @@ export type Problem = {
   topics: string[];
   /** Where the theme comes from. Statements here are original, never copied. */
   inspiredBy?: string;
+  /** Companies a public source says asked something like this, like ["OpenAI"]. Shown in the list and as a filter. */
+  reportedAt?: string[];
   intro: string;
   starter: string;
   parts: Part[];
@@ -45,6 +47,11 @@ export type TestResult = {
   part: number;
   passed: boolean;
   error?: string;
+  /** What went in: a function's arguments, or the steps on an object. Set on a failure. */
+  input?: string;
+  /** Both sides of the check that failed, as Python shows them. */
+  expected?: string;
+  got?: string;
 };
 
 export type HintRequest = {

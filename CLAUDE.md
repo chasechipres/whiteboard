@@ -31,8 +31,9 @@ npm run test:e2e         # Playwright clicks through the built demo
   is the next step in at most two sentences, never the whole approach; a unit test checks it.
 - The hint route runs Claude Code with the user's sign-in, so it stays on 127.0.0.1. Never add claude.ai
   sign-in for other people; a public version uses written hints and an optional API key kept in the browser.
-- The look is original: indigo, coral and sand with Dart the paper airplane. Nothing that reads as Duolingo
-  or CoderPad (no owl, their green, names or logos).
+- The look is original: warm charcoal (warm paper in the light theme), coral for actions and indigo for the coach,
+  with Dart the paper airplane. Nothing that reads as Duolingo or CoderPad (no owl, their green, names or logos).
+  Color anything new with the tokens in `app/globals.css`, so both themes follow.
 - Read [DESIGN.md](DESIGN.md) before changing anything people see (styles, components, wording) and follow it. When
   the look changes, update it in the same commit.
 
