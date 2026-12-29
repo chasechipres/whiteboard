@@ -94,7 +94,7 @@ A recorded replay shows the live coach at work, so the public demo can show real
 
 ## Public demo (static, written hints)
 
-Anthropic doesn't allow third-party apps to offer claude.ai sign-in to other people, so a public version can't use visitors' Claude plans, and the hint route can't be hosted. The public demo is a static build of the same app instead:
+Anthropic doesn't allow third-party apps to offer claude.ai sign-in to other people, so a public site can't use visitors' Claude plans (a page inside Claude can: see [the live coach page](#the-live-coach-page)), and the hint route can't be hosted. The public demo is a static build of the same app instead:
 
 - It's the same pad, problems, Python runner, XP and streaks. Python still runs in the visitor's browser.
 - There's no server, so the coach gives the hints written ahead for each step, and the coach's panel and the home page say so.
@@ -110,6 +110,10 @@ BASE_PATH=/whiteboard npm run demo      # http://127.0.0.1:3001/whiteboard/
 
 An optional "bring your own Anthropic API key" setting, kept in the visitor's browser, is still an idea and isn't built.
 
+### The live coach page
+
+[Whiteboard live coach](https://claude.ai/artifact/MBa3khqjmSqYHX2zAomfZv) is the same app as a page inside Claude (an artifact), where Claude writes the hints on the account of whoever has the page open. Where it can't, you get the written ones. It's built from this repo; [`claude-page/`](claude-page/) has its own part and how to build, check and publish it.
+
 ## Checks
 
 ```bash
@@ -119,6 +123,7 @@ npm run test:unit       # just the unit tests in tests/ (node:test, no extra pac
 npm run test:problems   # just the problem check: each solution passes, no starter finishes a part, and every replay checks out
 npm run build
 npm run build:demo && npm run test:e2e   # clicks through the static demo in Chromium (Playwright), on desktop and a 360px phone
+node claude-page/build.mjs && node claude-page/check/run.mjs   # builds the live coach page and clicks through it, without a browser
 ```
 
 The unit tests cover the guard that throws away hints that say too much, the hint prompt, what the hint route accepts and when it falls back, the `claude -p` wrapper (against a stand-in for the CLI), the Python runner when loading fails or a run takes too long, XP, streak, attempt and saved-hint rules, how an interview ends and what its summary says, what a failed test and the input tab report (in the same Python the browser runs), panel sizes, list filters, the contrast of every text color in both themes, the shape of every problem (four written hints per part, a Plan hint that stays one step, unique test names, a reference solution on disk), that company names come with a dated public source, and a check that only the hint route reads `solutions/`.
@@ -151,6 +156,7 @@ Changes go through a branch and a squash-merged pull request, with no Claude att
 | `lib/site.ts` | Demo-build switches: demo mode and the base path |
 | `lib/replays/` | Replays: the scripted ones, recorded ones, the typing animation and the player that pauses, steps and scrubs |
 | `e2e/` | Playwright checks for the static demo |
+| `claude-page/` | The live coach page: its build, its own files and its check |
 | `scripts/serve-demo.mjs` | Serves `out/` locally the way GitHub Pages does |
 | `DESIGN.md` | How the app looks and talks, and what isn't settled yet |
 | `.githooks/`, `.github/workflows/` | Commit hooks, CI checks and the Pages deploy |

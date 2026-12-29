@@ -14,6 +14,7 @@ npm test                 # unit tests (tests/) and every reference solution agai
 npm run build
 BASE_PATH=/whiteboard npm run build:demo   # static demo in out/: written hints, no /api routes
 npm run test:e2e         # Playwright clicks through the built demo
+node claude-page/build.mjs && node claude-page/check/run.mjs   # the live coach page, built and checked
 ```
 
 ## Rules for the app
@@ -34,6 +35,9 @@ npm run test:e2e         # Playwright clicks through the built demo
 - The look is original: warm charcoal (warm paper in the light theme), coral for actions and indigo for the coach,
   with Dart the paper airplane. Nothing that reads as Duolingo or CoderPad (no owl, their green, names or logos).
   Color anything new with the tokens in `app/globals.css`, so both themes follow.
+- The live coach page is built from the app's own files. Changing `components/`, `lib/`, `public/runner/` or
+  `app/page.tsx` can break it, so build and check it too, and publish it again after the merge:
+  [claude-page/README.md](claude-page/README.md).
 - Read [DESIGN.md](DESIGN.md) before changing anything people see (styles, components, wording) and follow it. When
   the look changes, update it in the same commit.
 

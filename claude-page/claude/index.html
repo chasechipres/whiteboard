@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171615">
+<script>try { if (localStorage.getItem("whiteboard-theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
+<title>Whiteboard live coach</title>
+<meta name="claude:search" content="Coding interview practice in Python with a coach. Pick a problem, write code, run the tests in the browser and ask for a hint that Claude writes for your code. Hints climb a four-step ladder (nudge, concept, plan, fix) and never give the solution. Has 44 problems to search and filter, replays to watch, multi-part builds, an interview timer, XP and streaks. Dark by default, with a light theme and a paper airplane mascot.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..700&family=JetBrains+Mono:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="app/globals.css">
+<style>
+/* The page's own lines. Everything else is the site's app/globals.css. */
+:root { --font-text: "Bricolage Grotesque"; --font-mono: "JetBrains Mono"; }
+
+.editor { overflow: hidden; }
+.code-box, .code-box .CodeMirror, .code-box textarea { height: 100%; }
+.code-box .CodeMirror, .code-box textarea { font: 14px/22px var(--font-code); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.code-box .CodeMirror-lines { padding-top: 14px; }
+.code-box textarea { display: block; width: 100%; border: 0; padding: 14px 12px; resize: none; tab-size: 4; }
+.loading { padding: 32px 24px; color: var(--soft); }
+</style>
+</head>
+<body>
+<div id="app"><p class="loading">Opening Whiteboard…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/preact@10.29.8/dist/preact.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/preact@10.29.8/hooks/dist/hooks.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/preact@10.29.8/compat/dist/compat.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script type="module" src="app/claude/main.js"></script>
+</body>
+</html>
